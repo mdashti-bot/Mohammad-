@@ -54,7 +54,7 @@ Left for a later phase: saved meals, recipes, barcode scanner, weekly and monthl
 - [x] Last time's weights, only for the same exercise and equipment
 - [x] Rest timer and workout history
 - [x] Tested in English and Arabic, on desktop and phone sizes
-- [ ] Starter data added on the live website
+- [x] Starter data added on the live website
 - [ ] Owner's approval
 
 Left for a later phase: progress charts, personal records, body measurements, exercise photos.
