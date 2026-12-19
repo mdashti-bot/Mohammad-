@@ -61,7 +61,7 @@ The 16 requested databases. Exact properties are designed in the database phase.
 ### Open for the database phase
 
 - Saved Meals and Recipes need a quantity per ingredient, which a Notion relation cannot hold. Options: two extra line-item databases, or a structured text property.
-- The new system replaces the existing Notion fitness databases. Still to confirm: whether their history is imported first. Nothing is removed without a separate confirmation, and any automation that depends on them is switched off first.
+- Decided: the new system replaces the existing Notion fitness databases and starts empty, with no history imported. The old databases are not removed without a separate confirmation, and any automation that depends on them is switched off first.
 
 ## Known limits
 
