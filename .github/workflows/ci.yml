@@ -24,16 +24,16 @@ jobs:
       - run: npm run check:bundle -w @fitness/worker
       - run: npm run build
         env:
-          # Public address of the Worker, set under Settings > Secrets and variables > Actions > Variables.
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          # Public address of the Worker. It is not a secret.
+          VITE_API_BASE_URL: https://fitness-worker.mdashti03-bot.workers.dev
       - uses: actions/upload-pages-artifact@v4
-        if: github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
+        if: github.ref == 'refs/heads/main' && vars.PAGES_ENABLED != 'false'
         with:
           path: apps/web/dist
 
   deploy:
-    # Publishes nothing until the repository variable PAGES_ENABLED is set to true.
-    if: github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
+    # To pause publishing, set the repository variable PAGES_ENABLED to false.
+    if: github.ref == 'refs/heads/main' && vars.PAGES_ENABLED != 'false'
     needs: check
     runs-on: ubuntu-latest
     permissions:

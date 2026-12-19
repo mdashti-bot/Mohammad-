@@ -59,8 +59,8 @@ Get-Content apps/worker/notion.local.json | npm.cmd run worker:secret -- NOTION_
 In the GitHub repository:
 
 1. **Settings > Pages**: set the source to **GitHub Actions**.
-2. **Settings > Secrets and variables > Actions > Variables**: add `VITE_API_BASE_URL` with the Worker address, and `PAGES_ENABLED` with `true`.
-3. **Actions**: run the latest **Check and deploy** workflow again.
+2. In `.github/workflows/ci.yml`, set `VITE_API_BASE_URL` to the Worker address.
+3. Every push to `main` publishes the website once the checks pass. To pause that, add `PAGES_ENABLED` with the value `false` under **Settings > Secrets and variables > Actions > Variables**.
 
 If the website's address does not start with an origin listed in `ALLOWED_ORIGINS` in `apps/worker/wrangler.jsonc`, add it and publish the Worker again.
 
