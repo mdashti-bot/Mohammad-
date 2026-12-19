@@ -1,4 +1,5 @@
 export * from './nutrition.ts';
+export * from './progress.ts';
 export * from './schema.ts';
 export * from './workout.ts';
 

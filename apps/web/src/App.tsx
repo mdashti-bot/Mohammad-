@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { resumeSession, signIn, signOut, type FailureCode } from './api.ts';
 import { directionOf, errorText, messages, parseLanguage } from './i18n.ts';
 import { NutritionDay } from './nutrition/NutritionDay.tsx';
+import { Progress } from './progress/Progress.tsx';
 import { Settings } from './Settings.tsx';
 import { AppContext, ErrorMessage, failureCode, useApp } from './ui.tsx';
 import { draftStore, forgetWorkout } from './workouts/draft.ts';
@@ -56,7 +57,7 @@ function SignIn({ notice, onDone }: { notice?: FailureCode; onDone: () => void }
   );
 }
 
-const screens = ['nutrition', 'workouts', 'settings'] as const;
+const screens = ['nutrition', 'workouts', 'progress', 'settings'] as const;
 type Screen = (typeof screens)[number];
 
 type View =
@@ -145,6 +146,7 @@ export function App() {
             </nav>
             {screen === 'nutrition' && <NutritionDay onSetTargets={() => setScreen('settings')} />}
             {screen === 'workouts' && <Workouts />}
+            {screen === 'progress' && <Progress />}
             {screen === 'settings' && <Settings />}
           </>
         )}

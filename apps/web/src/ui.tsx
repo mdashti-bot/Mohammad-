@@ -1,6 +1,13 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ApiFailure, type FailureCode } from './api.ts';
-import { errorText, formatDate, formatNumber, type Language, type Messages } from './i18n.ts';
+import {
+  errorText,
+  formatDate,
+  formatNumber,
+  formatShortDate,
+  type Language,
+  type Messages,
+} from './i18n.ts';
 
 export interface AppContextValue {
   t: Messages;
@@ -15,7 +22,8 @@ export function useApp() {
   if (!app) throw new Error('AppContext is missing');
   const number = (value: number, decimals = 0) => formatNumber(app.language, value, decimals);
   const date = (value: string) => formatDate(app.language, value);
-  return { ...app, number, date };
+  const shortDate = (value: string, long = false) => formatShortDate(app.language, value, long);
+  return { ...app, number, date, shortDate };
 }
 
 export const failureCode = (error: unknown): FailureCode =>

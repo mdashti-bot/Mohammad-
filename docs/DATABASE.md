@@ -56,6 +56,13 @@ The Worker's copy of these databases is `packages/shared/src/schema.ts`. Change 
 8. **One exercise row per equipment variation**, linked to one piece of equipment. Each set also stores its equipment.
 9. **Pull-ups, dips and similar:** weight is the added weight, so 0 means bodyweight only.
 
+10. **Body Measurements has one row per date.** Saving again on a date adds to that row.
+11. **Weeks run Monday to Sunday.**
+
+## Workout summaries
+
+Finishing a workout writes its totals per exercise to `Summary` in Workout Sessions, as JSON. Charts read these instead of every set, which keeps a year of training to a few requests. A finished workout without a summary gets one the next time the progress page opens. After editing sets by hand in Notion, clear that workout's `Summary` to have it worked out again.
+
 ## Starter data
 
 `apps/worker/src/catalog.ts` holds the starter equipment, exercises and program. The website copies it into Notion once, in small batches, and skips names that already exist. After that Notion is the only source: changing the file does not change existing rows.

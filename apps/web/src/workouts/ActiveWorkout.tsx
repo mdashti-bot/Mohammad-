@@ -1,5 +1,6 @@
 import {
   SET_TYPES,
+  summarize,
   type Exercise,
   type LastTime,
   type Library,
@@ -259,6 +260,7 @@ function FinishDialog({ draft, onClose, onDone }: { draft: Draft; onClose: () =>
         status: 'Completed',
         endedAt: new Date().toISOString(),
         sessionRpe: values.rpe,
+        summary: JSON.stringify(summarize(latest?.sets ?? [])),
         notes: notes.trim() || null,
       });
       draftStore.set(null);

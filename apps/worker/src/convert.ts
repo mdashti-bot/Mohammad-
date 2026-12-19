@@ -23,7 +23,8 @@ export function isDate(value: unknown): value is string {
 function problem(field: Field, value: unknown): string | null {
   switch (field.kind) {
     case 'formula':
-      return 'Calculated automatically; it cannot be set.';
+    case 'files':
+      return 'This cannot be set directly.';
     case 'checkbox':
       return typeof value === 'boolean' ? null : 'Must be true or false.';
     case 'relation':
@@ -128,7 +129,8 @@ function toProperty(field: Field, value: FieldValue): unknown {
     case 'url':
       return { url: value };
     case 'formula':
-      throw new Error('Formulas are read-only');
+    case 'files':
+      throw new Error(`${field.name} is read-only`);
   }
 }
 
@@ -176,6 +178,8 @@ function fromProperty(field: Field, property: any): FieldValue {
       return (property?.relation ?? []).map((r: { id: string }) => r.id);
     case 'url':
       return property?.url ?? null;
+    case 'files':
+      return (property?.files ?? []).map((f: { name: string }) => f.name);
   }
 }
 

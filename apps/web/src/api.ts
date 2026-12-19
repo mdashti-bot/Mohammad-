@@ -24,19 +24,26 @@ const saveSession = (session: Session) => localStorage.setItem(SESSION_KEY, JSON
 
 export const signOut = () => localStorage.removeItem(SESSION_KEY);
 
-export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+async function send(path: string, method: string, type?: string, body?: BodyInit): Promise<Response> {
   if (!BASE_URL) throw new ApiFailure('not_configured');
   const session = readSession();
-  let result: ApiResponse<T>;
   try {
-    const res = await fetch(new URL(path, BASE_URL), {
+    return await fetch(new URL(path, BASE_URL), {
       method,
       headers: {
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(type && { 'Content-Type': type }),
         ...(session && { Authorization: `Bearer ${session.token}` }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body,
     });
+  } catch {
+    throw new ApiFailure('offline');
+  }
+}
+
+async function readResult<T>(res: Response): Promise<T> {
+  let result: ApiResponse<T>;
+  try {
     result = (await res.json()) as ApiResponse<T>;
   } catch {
     throw new ApiFailure('offline');
@@ -44,6 +51,24 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   if (result.ok) return result.data;
   if (result.error.code === 'unauthorized') signOut();
   throw new ApiFailure(result.error.code);
+}
+
+export const api = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> =>
+  readResult<T>(
+    body === undefined
+      ? await send(path, method)
+      : await send(path, method, 'application/json', JSON.stringify(body)),
+  );
+
+export const uploadFile = async <T>(path: string, file: Blob): Promise<T> =>
+  readResult<T>(await send(path, 'POST', file.type, file));
+
+export async function apiFile(path: string): Promise<Blob> {
+  const res = await send(path, 'GET');
+  if (!res.ok) return readResult<never>(res);
+  return res.blob().catch(() => {
+    throw new ApiFailure('offline');
+  });
 }
 
 export async function signIn(passphrase: string): Promise<void> {

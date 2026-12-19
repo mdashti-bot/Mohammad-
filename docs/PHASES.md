@@ -55,10 +55,21 @@ Left for a later phase: saved meals, recipes, barcode scanner, weekly and monthl
 - [x] Rest timer and workout history
 - [x] Tested in English and Arabic, on desktop and phone sizes
 - [x] Starter data added on the live website
+- [x] Owner's approval
+
+Left for a later phase: exercise photos.
+
+## Phase 6: Progress and body tracking
+
+- [x] Body weight with weekly averages, measurements and body fat
+- [x] Private progress photos, shrunk and without location details
+- [x] Strength charts and records for each exercise and equipment
+- [x] Weekly volume, sets per muscle group, and totals
+- [x] Comparisons by week, month, and 3, 6 and 12 months
+- [x] Tested in English and Arabic, on desktop and phone sizes
+- [ ] Photos tested with the real Notion
 - [ ] Owner's approval
 
-Left for a later phase: progress charts, personal records, body measurements, exercise photos.
-
-## Phase 6 onwards
+## Phase 7 onwards
 
 Not defined here. The original brief was cut off partway through Phase 1, so the remaining phases need to be supplied or agreed by the owner.

@@ -55,5 +55,11 @@ export async function call(method: string, path: string, body?: unknown) {
   const result: any = await res.json();
   return { status: res.status, data: result.data, error: result.error };
 }
+/** The plain response, for requests or answers that are not JSON. */
+export const raw = (method: string, path: string, body?: Uint8Array<ArrayBuffer>, as = token) =>
+  handleRequest(
+    new Request(`https://worker.test${path}`, { method, headers: { Authorization: `Bearer ${as}` }, body }),
+    { settings: world.settings, coordinator: world.coordinator, fetcher },
+  );
 export const create = async (key: string, body: object) => (await call('POST', `/data/${key}`, body)).data;
 export const items = async (path: string) => (await call('GET', path)).data.items;

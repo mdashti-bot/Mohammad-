@@ -27,6 +27,12 @@ export interface ListOptions {
   limit?: number;
 }
 
+interface NotionFile {
+  name: string;
+  /** A temporary link to a file that Notion stores. */
+  file?: { url: string };
+}
+
 interface Config {
   token: string;
   baseUrl: string;
@@ -143,11 +149,11 @@ export class Notion {
     };
   }
 
-  /** Every matching row, up to 500. */
-  async listAll(key: ResourceKey, options: ListOptions = {}): Promise<Record_[]> {
+  /** Every matching row, up to 100 a page. */
+  async listAll(key: ResourceKey, options: ListOptions = {}, maxPages = MAX_PAGES): Promise<Record_[]> {
     const items: Record_[] = [];
     let cursor: string | undefined;
-    for (let page = 0; page < MAX_PAGES; page++) {
+    for (let page = 0; page < maxPages; page++) {
       const result = await this.list(key, { ...options, cursor, limit: PAGE });
       items.push(...result.items);
       if (!result.nextCursor) break;
@@ -181,6 +187,68 @@ export class Notion {
   async trash(key: ResourceKey, id: string): Promise<void> {
     await this.page(key, id);
     await this.call('PATCH', `pages/${id}`, { in_trash: true });
+  }
+
+  private async files(key: ResourceKey, id: string, field: string) {
+    const property = resourceOf(key).fields[field]!.name;
+    const page = await this.page(key, id);
+    return { property, files: (page.properties[property]?.files ?? []) as NotionFile[] };
+  }
+
+  private async setFiles(key: ResourceKey, id: string, property: string, files: object[]): Promise<Record_> {
+    const page = await this.call<NotionPage>('PATCH', `pages/${id}`, {
+      properties: { [property]: { files } },
+    });
+    return fromPage(resourceOf(key), page);
+  }
+
+  /** Uploads a file to Notion and adds it to a row, keeping the files already there. */
+  async addFile(
+    key: ResourceKey,
+    id: string,
+    field: string,
+    name: string,
+    bytes: Uint8Array<ArrayBuffer>,
+  ): Promise<Record_> {
+    const upload = await this.call<{ id: string }>('POST', 'file_uploads', {
+      filename: name,
+      content_type: 'image/jpeg',
+    });
+    const form = new FormData();
+    form.append('file', new File([bytes], name, { type: 'image/jpeg' }));
+    let sent: Response;
+    try {
+      sent = await this.fetcher(`${this.config.baseUrl}/v1/file_uploads/${upload.id}/send`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${this.config.token}`, 'Notion-Version': NOTION_VERSION },
+        body: form,
+        signal: AbortSignal.timeout(2 * TIMEOUT_MS),
+      });
+    } catch {
+      throw unavailable();
+    }
+    if (!sent.ok) {
+      console.warn(JSON.stringify({ event: 'notion_upload_error', status: sent.status }));
+      throw unavailable();
+    }
+    const { property, files } = await this.files(key, id, field);
+    const added = { name, type: 'file_upload', file_upload: { id: upload.id } };
+    return this.setFiles(key, id, property, [...files, added]);
+  }
+
+  async readFile(key: ResourceKey, id: string, field: string, name: string): Promise<Response> {
+    const { files } = await this.files(key, id, field);
+    const url = files.find((file) => file.name === name)?.file?.url;
+    if (!url) throw notFound();
+    const res = await this.fetcher(url, { signal: AbortSignal.timeout(2 * TIMEOUT_MS) }).catch(() => null);
+    if (!res?.ok) throw unavailable();
+    return res;
+  }
+
+  async removeFile(key: ResourceKey, id: string, field: string, name: string): Promise<Record_> {
+    const { property, files } = await this.files(key, id, field);
+    if (!files.some((file) => file.name === name)) throw notFound();
+    return this.setFiles(key, id, property, files.filter((file) => file.name !== name));
   }
 
   /** Compares the real databases with the schema, to catch renamed or missing properties. */

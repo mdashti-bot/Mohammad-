@@ -13,6 +13,15 @@ import type { CreateResult } from './coordinator.ts';
 import { ApiError } from './errors.ts';
 import { Notion, type ListOptions } from './notion.ts';
 import { logFood, readDay, setGoal, setWater } from './nutrition.ts';
+import {
+  addPhoto,
+  readBody,
+  readPhoto,
+  readWorkouts,
+  rebuildSummary,
+  removePhoto,
+  saveBody,
+} from './progress.ts';
 import { searchUsda } from './usda.ts';
 import { addStarter, lastTimes, readLibrary, startWorkout } from './workouts.ts';
 
@@ -32,8 +41,10 @@ export interface Context {
 }
 
 interface Reply {
-  data: unknown;
+  data?: unknown;
   status?: number;
+  /** Sent as it is, instead of JSON. */
+  file?: Response;
 }
 
 function corsHeaders(request: Request, settings: Settings): Record<string, string> {
@@ -226,6 +237,40 @@ async function workouts(
   throw new ApiError(404, 'not_found', 'No such endpoint.');
 }
 
+async function progress(request: Request, { settings, fetcher }: Context, action: string): Promise<Reply> {
+  const notion = new Notion(notionConfig(settings), fetcher);
+  if (action === '') {
+    allow(request, 'GET');
+    return { data: await readWorkouts(notion) };
+  }
+  if (action === 'rebuild') {
+    allow(request, 'POST');
+    return { data: await rebuildSummary(notion, await readJson(request)) };
+  }
+  throw new ApiError(404, 'not_found', 'No such endpoint.');
+}
+
+async function bodyRoutes(
+  request: Request,
+  { coordinator, settings, fetcher }: Context,
+  action: string,
+  params: URLSearchParams,
+): Promise<Reply> {
+  const notion = new Notion(notionConfig(settings), fetcher);
+  if (action === '') {
+    allow(request, 'GET', 'POST');
+    if (request.method === 'GET') return { data: await readBody(notion) };
+    return { data: await saveBody(notion, coordinator, await readJson(request)) };
+  }
+  if (action === 'photo') {
+    allow(request, 'GET', 'POST', 'DELETE');
+    if (request.method === 'GET') return { file: await readPhoto(notion, params) };
+    if (request.method === 'POST') return { data: await addPhoto(notion, coordinator, request, params) };
+    return { data: await removePhoto(notion, params) };
+  }
+  throw new ApiError(404, 'not_found', 'No such endpoint.');
+}
+
 async function route(request: Request, context: Context): Promise<Reply> {
   const { pathname, searchParams } = new URL(request.url);
 
@@ -260,6 +305,8 @@ async function route(request: Request, context: Context): Promise<Reply> {
     return data(request, context, key, id, searchParams);
   }
   if (area === 'nutrition' && id === undefined) return nutrition(request, context, key, searchParams);
+  if (area === 'progress' && id === undefined) return progress(request, context, key);
+  if (area === 'body' && id === undefined) return bodyRoutes(request, context, key, searchParams);
   if (area === 'workouts' && id === undefined) return workouts(request, context, key, searchParams);
   throw new ApiError(404, 'not_found', 'No such endpoint.');
 }
@@ -273,7 +320,10 @@ export async function handleRequest(request: Request, context: Context): Promise
     cors = corsHeaders(request, context.settings);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     const reply = await route(request, context);
-    response = json({ ok: true, data: reply.data }, reply.status ?? 200, cors);
+    if (reply.file) {
+      response = new Response(reply.file.body, reply.file);
+      for (const [name, value] of Object.entries(cors)) response.headers.set(name, value);
+    } else response = json({ ok: true, data: reply.data }, reply.status ?? 200, cors);
   } catch (error) {
     if (error instanceof ApiError) {
       const { code, message, status, extra } = error;

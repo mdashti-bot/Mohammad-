@@ -22,6 +22,7 @@ export class FakeNotion {
   readonly pages: NotionPage[] = [];
   /** Responses to give before behaving normally again. */
   readonly nextFailures: Response[] = [];
+  private readonly uploads = new Map<string, { name: string; bytes: ArrayBuffer }>();
   readonly schemas = Object.fromEntries(
     keys.map((key) => [
       dataSources[key],
@@ -39,11 +40,20 @@ export class FakeNotion {
     const request = new Request(input, init);
     const failure = this.nextFailures.shift();
     if (failure) return failure;
+    const [, root, fileId = ''] = new URL(request.url).pathname.split('/');
+    // Like Notion's temporary links, file addresses need no key.
+    if (root === 'files') return new Response(this.uploads.get(fileId)?.bytes ?? null);
     if (request.headers.get('Authorization') !== `Bearer ${TOKEN}`) return fail(401, 'unauthorized');
     if (!request.headers.get('Notion-Version')) return fail(400, 'missing_version');
 
     const [, , area, id = '', action] = new URL(request.url).pathname.split('/');
+    if (area === 'file_uploads' && action === 'send') {
+      const file = (await request.formData()).get('file') as unknown as File;
+      this.uploads.set(id, { name: file.name, bytes: await file.arrayBuffer() });
+      return reply(200, { id, status: 'uploaded' });
+    }
     const body: any = request.body ? await request.json() : undefined;
+    if (area === 'file_uploads') return reply(200, { id: randomUUID(), status: 'pending' });
 
     if (area === 'data_sources') {
       const schema = this.schemas[id];
@@ -81,6 +91,14 @@ export class FakeNotion {
       if (type === 'title' || type === 'rich_text') {
         if (parts.some((p: any) => p.text.content.length > 2000)) return 'validation_error';
         merged[name] = { type, [type]: parts.map((p: any) => ({ plain_text: p.text.content })) };
+      } else if (type === 'files') {
+        const files = parts.map((f: any) => {
+          if (f.type !== 'file_upload') return f;
+          if (!this.uploads.has(f.file_upload.id)) throw new Error('File was not uploaded');
+          const url = `http://127.0.0.1:8790/files/${f.file_upload.id}`;
+          return { name: f.name, type: 'file', file: { url, expiry_time: '' } };
+        });
+        merged[name] = { type, files };
       } else merged[name] = { type, ...value };
     }
     return merged;
@@ -176,7 +194,7 @@ if (import.meta.main) {
       body: chunks.length > 0 ? Buffer.concat(chunks) : undefined,
     });
     const response = req.url?.startsWith('/fdc/') ? fakeUsda(request) : await fake.fetch(request);
-    res.writeHead(response.status, { 'Content-Type': 'application/json' });
-    res.end(await response.text());
+    res.writeHead(response.status);
+    res.end(Buffer.from(await response.arrayBuffer()));
   }).listen(8790, '127.0.0.1', () => console.log('Stand-in Notion on http://127.0.0.1:8790'));
 }

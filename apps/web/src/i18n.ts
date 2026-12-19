@@ -1,8 +1,10 @@
 import type { FailureCode } from './api.ts';
+import { progressAr, progressEn } from './progress/messages.ts';
 import { workoutAr, workoutEn } from './workouts/messages.ts';
 
 const en = {
   ...workoutEn,
+  ...progressEn,
   title: 'Fitness System',
   signInIntro: 'Sign in to see your data.',
   passphrase: 'Passphrase',
@@ -115,6 +117,7 @@ export type Language = 'en' | 'ar';
 
 const ar: Messages = {
   ...workoutAr,
+  ...progressAr,
   title: 'نظام اللياقة',
   signInIntro: 'سجّل الدخول لعرض بياناتك.',
   passphrase: 'عبارة المرور',
@@ -254,6 +257,14 @@ export const formatDate = (language: Language, date: string): string =>
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T00:00:00Z`));
+
+/** A date for a chart axis: day and month, or month and year over long ranges. */
+export const formatShortDate = (language: Language, date: string, long = false): string =>
+  new Intl.DateTimeFormat(locale(language), {
+    month: 'short',
+    ...(long ? { year: '2-digit' } : { day: 'numeric' }),
     timeZone: 'UTC',
   }).format(new Date(`${date}T00:00:00Z`));
 

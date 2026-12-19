@@ -1,6 +1,6 @@
 # Fitness System
 
-A personal system for nutrition, training, body measurements and WHOOP data. Currently at Phase 5: the workout tracker.
+A personal system for nutrition, training, body measurements and WHOOP data. Currently at Phase 6: progress and body tracking.
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database design](docs/DATABASE.md)

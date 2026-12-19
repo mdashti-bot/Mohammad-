@@ -15,7 +15,8 @@ export type FieldKind =
   | 'datetime'
   | 'relation'
   | 'url'
-  | 'formula';
+  | 'formula'
+  | 'files';
 
 export interface Field {
   kind: FieldKind;
@@ -47,6 +48,7 @@ const datetime = (name: string) => ({ kind: 'datetime' as const, name });
 const relation = (name: string) => ({ kind: 'relation' as const, name });
 const url = (name: string) => ({ kind: 'url' as const, name });
 const formula = (name: string) => ({ kind: 'formula' as const, name });
+const files = (name: string) => ({ kind: 'files' as const, name });
 const required = <F extends Field>(field: F) => ({ ...field, required: true });
 
 const macros = {
@@ -228,6 +230,7 @@ export const resources = {
       averageHr: num('Average HR', 0, 260),
       caloriesBurned: num('Calories Burned'),
       whoopWorkoutId: text('WHOOP Workout ID'),
+      summary: text('Summary'),
       notes: text('Notes'),
       entryId: required(text('Entry ID')),
       durationMin: formula('Duration (min)'),
@@ -259,6 +262,7 @@ export const resources = {
   },
   measurements: {
     title: 'Body Measurements',
+    unique: 'date',
     dateField: 'date',
     fields: {
       name: title(),
@@ -270,6 +274,8 @@ export const resources = {
       thighCm: num('Thigh (cm)', 10, 150),
       bodyFat: num('Body Fat (%)', 1, 80),
       bodyFatMethod: select('Body Fat Method', 'Smart scale', 'Calipers', 'DEXA', 'Other'),
+      /** File names. The files themselves go through `/body/photo`. */
+      photos: files('Progress Photos'),
       notes: text('Notes'),
     },
   },
@@ -364,7 +370,7 @@ type ValueOf<K extends FieldKind> = K extends 'number' | 'formula'
   ? number | null
   : K extends 'checkbox'
     ? boolean
-    : K extends 'relation' | 'multiSelect'
+    : K extends 'relation' | 'multiSelect' | 'files'
       ? string[]
       : string | null;
 
