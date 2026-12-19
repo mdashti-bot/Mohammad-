@@ -67,7 +67,7 @@ Left for a later phase: exercise photos.
 - [x] Weekly volume, sets per muscle group, and totals
 - [x] Comparisons by week, month, and 3, 6 and 12 months
 - [x] Tested in English and Arabic, on desktop and phone sizes
-- [ ] Photos tested with the real Notion
+- [x] Photos tested with the real Notion
 - [ ] Owner's approval
 
 ## Phase 7 onwards
