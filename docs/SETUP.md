@@ -17,13 +17,13 @@ Run the commands in PowerShell, from the project folder. Type secrets only into 
    npm.cmd run worker:deploy
    ```
 
-   Note the address it prints, such as `https://fitness-worker.NAME.workers.dev`. Until step 3 is done, the Worker refuses every sign-in.
+   Changing that name later changes the Worker's address, which disconnects the website. Note the address it prints, such as `https://fitness-worker.NAME.workers.dev`. Until step 3 is done, the Worker refuses every sign-in.
 
 ## 2. Notion access key
 
 1. Open [notion.so/profile/integrations](https://www.notion.so/profile/integrations) and create an **internal** integration called `Fitness Worker`.
 2. Give it permission to read, update and insert content. It needs no access to user information.
-3. Give it access to the **Fitness System** page only.
+3. Give it access to the **Fitness System** page only. Check this in Notion: open the page, then **... > Connections**, and add `Fitness Worker` if it is missing. Without it, every database is reported as not found.
 4. Keep the page open; the next step needs the secret it shows.
 
 ## 3. Secrets
