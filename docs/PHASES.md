@@ -17,7 +17,7 @@ Work happens one phase at a time. The next phase starts only with the owner's ex
 - [x] 16 databases with relations, rollups and formulas
 - [x] Calculations tested
 - [x] Design documented
-- [ ] Test rows removed
+- [x] Test rows removed
 - [ ] Owner's approval
 
 ## Phase 3 onwards
