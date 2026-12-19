@@ -1,6 +1,6 @@
 # Fitness System
 
-A personal system for nutrition, training, body measurements and WHOOP data. Currently at Phase 3: the foundation, the Notion databases and the secure backend.
+A personal system for nutrition, training, body measurements and WHOOP data. Currently at Phase 4: the nutrition tracker.
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database design](docs/DATABASE.md)

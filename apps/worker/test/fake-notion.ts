@@ -89,7 +89,8 @@ export class FakeNotion {
   private query(source: string, schema: Record<string, { type: string }>, body: any): Response {
     const filters: any[] = body.filter?.and ?? [];
     const sort = body.sorts[0];
-    if ([...filters, sort].some((f) => !schema[f.property])) return fail(400, 'validation_error');
+    const leaves = filters.flatMap((f) => f.or ?? [f]);
+    if ([...leaves, sort].some((f) => !schema[f.property])) return fail(400, 'validation_error');
     const read = (page: NotionPage, name: string): any => {
       const p = page.properties[name];
       const value = p?.[p.type];
@@ -98,7 +99,8 @@ export class FakeNotion {
       }
       return p?.type === 'date' ? value?.start : p?.type === 'select' ? value?.name : value;
     };
-    const matches = (page: NotionPage, filter: any) => {
+    const matches = (page: NotionPage, filter: any): boolean => {
+      if (filter.or) return filter.or.some((f: any) => matches(page, f));
       const { type } = schema[filter.property]!;
       const condition = filter[type];
       const value = read(page, filter.property);
@@ -138,17 +140,42 @@ export class FakeNotion {
   }
 }
 
+/** Answers USDA searches with a few records shaped like the real ones. */
+export function fakeUsda(request: Request): Response {
+  if (request.headers.get('X-Api-Key') !== 'fake-usda-key') return fail(403, 'API_KEY_INVALID');
+  const food = (fdcId: number, description: string, values: Record<number, number>, extra = {}) => ({
+    fdcId,
+    description,
+    foodNutrients: Object.entries(values).map(([id, value]) => ({ nutrientId: Number(id), value })),
+    ...extra,
+  });
+  return reply(200, {
+    foods: [
+      food(171287, 'Egg, whole, raw, fresh', { 1062: 599, 1008: 143, 1003: 12.6, 1004: 9.51, 1005: 0.72 }),
+      food(748608, 'Oil, olive, extra virgin', {}),
+      food(
+        2626585,
+        'MILK DRINK',
+        { 1008: 53, 1003: 0, 1004: 0, 1005: 13.3 },
+        { brandName: 'PALDO', gtinUpc: '648436330652', servingSize: 180, servingSizeUnit: 'MLT' },
+      ),
+      food(999, 'Lab record', { 2047: 61, 1003: 3 }),
+    ],
+  });
+}
+
 if (import.meta.main) {
   const { createServer } = await import('node:http');
   const fake = new FakeNotion();
   createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk as Buffer);
-    const response = await fake.fetch(`http://localhost${req.url}`, {
+    const request = new Request(`http://localhost${req.url}`, {
       method: req.method,
       headers: req.headers as Record<string, string>,
       body: chunks.length > 0 ? Buffer.concat(chunks) : undefined,
     });
+    const response = req.url?.startsWith('/fdc/') ? fakeUsda(request) : await fake.fetch(request);
     res.writeHead(response.status, { 'Content-Type': 'application/json' });
     res.end(await response.text());
   }).listen(8790, '127.0.0.1', () => console.log('Stand-in Notion on http://127.0.0.1:8790'));

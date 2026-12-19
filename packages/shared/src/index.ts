@@ -1,3 +1,4 @@
+export * from './nutrition.ts';
 export * from './schema.ts';
 
 /** Response shapes shared by the website and the Worker. */
@@ -12,6 +13,8 @@ export type ApiErrorCode =
   | 'method_not_allowed'
   | 'not_configured'
   | 'notion_unavailable'
+  | 'usda_not_configured'
+  | 'usda_unavailable'
   | 'internal_error';
 
 export type ApiResponse<T> =

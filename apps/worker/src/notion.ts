@@ -108,7 +108,13 @@ export class Notion {
     }
     if (from) filters.push({ property: dateName, date: { on_or_after: from } });
     if (to) filters.push({ property: dateName, date: { on_or_before: to } });
-    if (search) filters.push({ property: 'Name', title: { contains: search } });
+    if (search) {
+      const byName = { property: 'Name', title: { contains: search } };
+      const arabic = resource.fields.arabicName;
+      filters.push(
+        arabic ? { or: [byName, { property: arabic.name, rich_text: { contains: search } }] } : byName,
+      );
+    }
     for (const [name, value] of Object.entries(where)) {
       const field = Object.hasOwn(resource.fields, name) ? resource.fields[name] : undefined;
       const filter = field && equalsFilter(field, value);

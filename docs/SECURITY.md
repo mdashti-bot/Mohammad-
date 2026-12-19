@@ -30,6 +30,8 @@ The repository and website are public. Assume everything in either can be read b
 - Visitors see a safe message and a request id. Logs hold the path, status and timing, never searches, values or tokens.
 - A create that fails without a clear answer is not repeated automatically. Sending the same `entryId` again is safe.
 
+- USDA receives only the food words typed in the search box, sent by the Worker.
+
 ## Known risk
 
 The session is kept in the browser's local storage, which every site under the same `github.io` account shares. Another project published from this account could read it, so publish only code you trust there, or give this website its own domain. The built page's content security policy blocks scripts from other sites.

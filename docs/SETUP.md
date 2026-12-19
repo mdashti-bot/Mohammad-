@@ -54,6 +54,12 @@ The Notion database ids, from the private file on this PC:
 Get-Content apps/worker/notion.local.json | npm.cmd run worker:secret -- NOTION_DATA_SOURCES
 ```
 
+The USDA key for food search, free from [fdc.nal.usda.gov](https://fdc.nal.usda.gov/api-key-signup). Everything else works without it:
+
+```powershell
+npm.cmd run worker:secret -- USDA_API_KEY
+```
+
 ## 4. Website
 
 In the GitHub repository:
@@ -67,6 +73,8 @@ If the website's address does not start with an origin listed in `ALLOWED_ORIGIN
 Sign in on the website. **Notion connection: Ready** means all 16 databases match what the Worker expects. Otherwise it lists what to fix.
 
 ## Later
+
+- **Updating:** when the Worker and website both change, publish the Worker first with `npm.cmd run worker:deploy`, then push to `main`.
 
 - **Sign out every device:** set a new `LOGIN_PASSPHRASE` or `SESSION_SIGNING_KEY`.
 - **A secret may have leaked:** replace it at Notion first, then run the secret command again.

@@ -12,6 +12,8 @@ import { isDate, isId, parseValues } from './convert.ts';
 import type { CreateResult } from './coordinator.ts';
 import { ApiError } from './errors.ts';
 import { Notion, type ListOptions } from './notion.ts';
+import { logFood, readDay, setGoal, setWater } from './nutrition.ts';
+import { searchUsda } from './usda.ts';
 
 const MAX_BODY = 64 * 1024;
 
@@ -157,6 +159,44 @@ async function data(
   return { data: { id } };
 }
 
+async function nutrition(
+  request: Request,
+  context: Context,
+  action: string,
+  params: URLSearchParams,
+): Promise<Reply> {
+  const { coordinator, settings, fetcher } = context;
+  if (action === 'search') {
+    allow(request, 'GET');
+    const query = (params.get('q') ?? '').trim();
+    if (query.length < 2 || query.length > 100) {
+      throw new ApiError(400, 'bad_request', 'Search for 2 to 100 characters.');
+    }
+    return { data: await searchUsda(settings, query, params.get('branded') === 'true', fetcher) };
+  }
+  const notion = new Notion(notionConfig(settings), fetcher);
+  if (action === 'day') {
+    allow(request, 'GET');
+    const date = params.get('date');
+    if (!isDate(date)) throw new ApiError(400, 'bad_request', 'Dates must be YYYY-MM-DD.');
+    return { data: await readDay(notion, date) };
+  }
+  if (action === 'log') {
+    allow(request, 'POST');
+    const { record, created } = await logFood(notion, coordinator, await readJson(request));
+    return { data: record, status: created ? 201 : 200 };
+  }
+  if (action === 'water') {
+    allow(request, 'POST');
+    return { data: await setWater(notion, coordinator, await readJson(request)) };
+  }
+  if (action === 'goal') {
+    allow(request, 'POST');
+    return { data: await setGoal(notion, await readJson(request)) };
+  }
+  throw new ApiError(404, 'not_found', 'No such endpoint.');
+}
+
 async function route(request: Request, context: Context): Promise<Reply> {
   const { pathname, searchParams } = new URL(request.url);
 
@@ -190,6 +230,7 @@ async function route(request: Request, context: Context): Promise<Reply> {
   if (area === 'data' && isResourceKey(key) && rest.length === 0) {
     return data(request, context, key, id, searchParams);
   }
+  if (area === 'nutrition' && id === undefined) return nutrition(request, context, key, searchParams);
   throw new ApiError(404, 'not_found', 'No such endpoint.');
 }
 

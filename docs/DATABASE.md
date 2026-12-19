@@ -46,6 +46,7 @@ The Worker's copy of these databases is `packages/shared/src/schema.ts`. Change 
 
 1. **One Daily Activity row per day**, titled `YYYY-MM-DD`. Look it up before creating it.
 2. **Link each day to one goal**, the latest whose Effective From is not after that day. Two goals on a day would add together.
+   Saving targets on the website also relinks days that already exist from that date on.
 3. **Change targets by adding a goal row**, not by editing an old one, or past days change too.
 4. **Food log values are for the amount eaten.** For example, 30 g of a food with 143 kcal per 100 g is saved as 42.9 kcal.
 5. **Prevent duplicates** by looking up `Entry ID` (website) or the WHOOP id (sync) before writing. Notion does not enforce unique values.

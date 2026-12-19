@@ -11,8 +11,11 @@ LOGIN_PASSPHRASE=
 # At least 32 random characters.
 SESSION_SIGNING_KEY=
 
+# Free from https://fdc.nal.usda.gov/api-key-signup. These two use the stand-in.
+USDA_API_KEY=fake-usda-key
+USDA_API_BASE=http://127.0.0.1:8790
+
 # Not used yet.
 WHOOP_CLIENT_ID=
 WHOOP_CLIENT_SECRET=
-USDA_API_KEY=
 MAKE_SHARED_SECRET=

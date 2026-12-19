@@ -29,8 +29,21 @@ Work happens one phase at a time. The next phase starts only with the owner's ex
 - [x] Tested locally against a stand-in for Notion
 - [x] Live on Cloudflare; reading, writing and duplicate prevention tested with the real Notion databases
 - [x] Public website switched on
+- [x] Owner's approval
+
+## Phase 4: Nutrition tracker
+
+- [x] Daily targets that keep earlier days unchanged
+- [x] Food search: own foods, and USDA basic or branded foods
+- [x] Custom foods from labels, raw or cooked, with Arabic names
+- [x] Logging in g, ml or servings, with edit and delete
+- [x] Daily totals, what is left, favourites, recent foods, history and water
+- [x] Tested in English and Arabic, on desktop and phone sizes
+- [ ] USDA key added
 - [ ] Owner's approval
 
-## Phase 4 onwards
+Left for a later phase: saved meals, recipes, barcode scanner, weekly and monthly reports.
+
+## Phase 5 onwards
 
 Not defined here. The original brief was cut off partway through Phase 1, so the remaining phases need to be supplied or agreed by the owner.

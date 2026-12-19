@@ -1,14 +1,14 @@
-import type { SetupCheck } from '@fitness/shared';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { api, ApiFailure, resumeSession, signIn, signOut, type FailureCode } from './api.ts';
-import { directionOf, errorText, messages, parseLanguage, type Messages } from './i18n.ts';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { resumeSession, signIn, signOut, type FailureCode } from './api.ts';
+import { directionOf, errorText, messages, parseLanguage } from './i18n.ts';
+import { NutritionDay } from './nutrition/NutritionDay.tsx';
+import { Settings } from './Settings.tsx';
+import { AppContext, ErrorMessage, failureCode, useApp } from './ui.tsx';
 
 const LANGUAGE_KEY = 'language';
 
-const failureCode = (error: unknown): FailureCode =>
-  error instanceof ApiFailure ? error.code : 'internal_error';
-
-function SignIn({ t, notice, onDone }: { t: Messages; notice?: FailureCode; onDone: () => void }) {
+function SignIn({ notice, onDone }: { notice?: FailureCode; onDone: () => void }) {
+  const { t } = useApp();
   const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(notice);
@@ -27,7 +27,7 @@ function SignIn({ t, notice, onDone }: { t: Messages; notice?: FailureCode; onDo
   }
 
   return (
-    <form className="card" onSubmit={submit}>
+    <form className="card narrow" onSubmit={submit}>
       <p>{t.signInIntro}</p>
       {/* Gives password managers a name to save the passphrase under. */}
       <input type="text" name="username" autoComplete="username" value="owner" readOnly hidden />
@@ -54,51 +54,8 @@ function SignIn({ t, notice, onDone }: { t: Messages; notice?: FailureCode; onDo
   );
 }
 
-function Home({ t, onEnded }: { t: Messages; onEnded: () => void }) {
-  const [check, setCheck] = useState<SetupCheck>();
-  const [error, setError] = useState<FailureCode>();
-
-  const load = useCallback(() => {
-    setError(undefined);
-    api<SetupCheck>('/setup/check').then(setCheck, (failure) => {
-      const code = failureCode(failure);
-      if (code === 'unauthorized') onEnded();
-      else setError(code);
-    });
-  }, [onEnded]);
-  useEffect(load, [load]);
-
-  return (
-    <>
-      <p>{t.signedIn}</p>
-      <section className="card">
-        <div className="row">
-          <h2>{t.database}</h2>
-          <p role="status" className={check?.ready ? 'good' : undefined}>
-            {check ? (check.ready ? t.databaseReady : t.databaseProblems) : !error && t.loading}
-          </p>
-        </div>
-        {error && (
-          <div className="row">
-            <p className="error" role="alert">
-              {errorText(t, error)}
-            </p>
-            <button type="button" onClick={load}>
-              {t.retry}
-            </button>
-          </div>
-        )}
-        {check && !check.ready && (
-          <ul dir="ltr">
-            {check.problems.map((problem) => (
-              <li key={problem}>{problem}</li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </>
-  );
-}
+const screens = ['nutrition', 'settings'] as const;
+type Screen = (typeof screens)[number];
 
 type View =
   | { name: 'loading' }
@@ -109,6 +66,7 @@ type View =
 export function App() {
   const [language, setLanguage] = useState(() => parseLanguage(localStorage.getItem(LANGUAGE_KEY)));
   const [view, setView] = useState<View>({ name: 'loading' });
+  const [screen, setScreen] = useState<Screen>('nutrition');
   const t = messages[language];
   const other = language === 'en' ? 'ar' : 'en';
 
@@ -128,44 +86,65 @@ export function App() {
   }, []);
   useEffect(resume, [resume]);
 
-  const ended = useCallback(() => setView({ name: 'signIn', notice: 'unauthorized' }), []);
+  const context = useMemo(
+    () => ({
+      t,
+      language,
+      onSessionEnded: () => setView({ name: 'signIn', notice: 'unauthorized' }),
+    }),
+    [t, language],
+  );
 
   return (
-    <main>
-      <header>
-        <h1>{t.title}</h1>
-        <div className="actions">
-          <button type="button" lang={other} onClick={() => setLanguage(other)}>
-            {t.switchLanguage}
-          </button>
-          {view.name === 'home' && (
-            <button
-              type="button"
-              onClick={() => {
-                signOut();
-                setView({ name: 'signIn' });
-              }}
-            >
-              {t.signOut}
+    <AppContext value={context}>
+      <main>
+        <header>
+          <h1>{t.title}</h1>
+          <div className="actions">
+            <button type="button" lang={other} onClick={() => setLanguage(other)}>
+              {t.switchLanguage}
             </button>
-          )}
-        </div>
-      </header>
-      {view.name === 'loading' && <p role="status">{t.loading}</p>}
-      {view.name === 'signIn' && (
-        <SignIn t={t} notice={view.notice} onDone={() => setView({ name: 'home' })} />
-      )}
-      {view.name === 'home' && <Home t={t} onEnded={ended} />}
-      {view.name === 'failed' && (
-        <section className="card">
-          <p className="error" role="alert">
-            {errorText(t, view.code)}
-          </p>
-          <button type="button" onClick={resume}>
-            {t.retry}
-          </button>
-        </section>
-      )}
-    </main>
+            {view.name === 'home' && (
+              <button
+                type="button"
+                onClick={() => {
+                  signOut();
+                  setView({ name: 'signIn' });
+                }}
+              >
+                {t.signOut}
+              </button>
+            )}
+          </div>
+        </header>
+        {view.name === 'loading' && <p role="status">{t.loading}</p>}
+        {view.name === 'signIn' && (
+          <SignIn notice={view.notice} onDone={() => setView({ name: 'home' })} />
+        )}
+        {view.name === 'failed' && (
+          <section className="card">
+            <ErrorMessage code={view.code} onRetry={resume} />
+          </section>
+        )}
+        {view.name === 'home' && (
+          <>
+            <nav className="tabs" aria-label={t.title}>
+              {screens.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-current={screen === name ? 'page' : undefined}
+                  onClick={() => setScreen(name)}
+                >
+                  {t[name]}
+                </button>
+              ))}
+            </nav>
+            {screen === 'nutrition' && <NutritionDay onSetTargets={() => setScreen('settings')} />}
+            {screen === 'settings' && <Settings />}
+          </>
+        )}
+      </main>
+    </AppContext>
   );
 }

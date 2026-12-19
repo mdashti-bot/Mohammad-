@@ -8,6 +8,9 @@ export interface Settings {
   NOTION_DATA_SOURCES?: string;
   /** Only for local tests against a stand-in. Leave unset in production. */
   NOTION_API_BASE?: string;
+  USDA_API_KEY?: string;
+  /** Only for local tests against a stand-in. Leave unset in production. */
+  USDA_API_BASE?: string;
   LOGIN_PASSPHRASE?: string;
   SESSION_SIGNING_KEY?: string;
 }
