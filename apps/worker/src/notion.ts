@@ -13,6 +13,8 @@ const NOTION_VERSION = '2025-09-03';
 const ATTEMPTS = 3;
 const TIMEOUT_MS = 15_000;
 const MAX_WAIT_S = 10;
+const PAGE = 100;
+const MAX_PAGES = 5;
 
 export type Record_ = Values & { id: string };
 
@@ -139,6 +141,19 @@ export class Notion {
       items: result.results.map((page) => fromPage(resource, page)),
       nextCursor: result.has_more ? result.next_cursor : null,
     };
+  }
+
+  /** Every matching row, up to 500. */
+  async listAll(key: ResourceKey, options: ListOptions = {}): Promise<Record_[]> {
+    const items: Record_[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const result = await this.list(key, { ...options, cursor, limit: PAGE });
+      items.push(...result.items);
+      if (!result.nextCursor) break;
+      cursor = result.nextCursor;
+    }
+    return items;
   }
 
   async create(key: ResourceKey, values: Values): Promise<Record_> {

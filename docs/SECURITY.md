@@ -32,6 +32,8 @@ The repository and website are public. Assume everything in either can be read b
 
 - USDA receives only the food words typed in the search box, sent by the Worker.
 
+- A workout in progress, and the exercise list, are also kept in the browser so logging works without a connection. Finishing the workout or signing out clears it, except for sets that have not reached Notion yet.
+
 ## Known risk
 
 The session is kept in the browser's local storage, which every site under the same `github.io` account shares. Another project published from this account could read it, so publish only code you trust there, or give this website its own domain. The built page's content security policy blocks scripts from other sites.

@@ -1,37 +1,10 @@
 import { addDays, caloriesFromMacros, macrosFor, rescale, sumMacros, todayInKuwait } from '@fitness/shared';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dataSources, FakeNotion, fakeUsda, TOKEN } from '../test/fake-notion.ts';
-import { handleRequest, type Coordinator } from './app.ts';
-import { issueSession } from './auth.ts';
-import { notionConfig, type Settings } from './config.ts';
-import { CoordinatorLogic } from './coordinator.ts';
-import { Notion } from './notion.ts';
+import { describe, expect, it } from 'vitest';
+import { call, create, items, world } from '../test/harness.ts';
 
 const egg = { name: 'Egg', basis: 'per 100 g', calories: 143, protein: 12.6, carbs: 0.72, fat: 9.51 };
 const DATE = '2026-02-15';
 
-let notion: FakeNotion;
-let settings: Settings;
-let coordinator: Coordinator;
-let token: string;
-
-const fetcher = (async (input: string, init: RequestInit) =>
-  input.startsWith('https://api.nal.usda.gov')
-    ? fakeUsda(new Request(input, init))
-    : notion.fetch(input, init)) as typeof fetch;
-
-async function call(method: string, path: string, body?: unknown) {
-  const request = new Request(`https://worker.test${path}`, {
-    method,
-    headers: { Authorization: `Bearer ${token}` },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const res = await handleRequest(request, { settings, coordinator, fetcher });
-  const result: any = await res.json();
-  return { status: res.status, data: result.data, error: result.error };
-}
-const create = async (key: string, body: object) => (await call('POST', `/data/${key}`, body)).data;
-const items = async (path: string) => (await call('GET', path)).data.items;
 const day = async (date = DATE) => (await call('GET', `/nutrition/day?date=${date}`)).data;
 const entry = (food: string, extra: object = {}) => ({
   entryId: 'n-1',
@@ -42,33 +15,6 @@ const entry = (food: string, extra: object = {}) => ({
   unit: 'g',
   ...extra,
 });
-
-beforeEach(async () => {
-  for (const method of ['log', 'warn', 'error'] as const) {
-    vi.spyOn(console, method).mockImplementation(() => {});
-  }
-  notion = new FakeNotion();
-  const secrets = { passphrase: 'correct horse battery', signingKey: 'k'.repeat(32) };
-  settings = {
-    ALLOWED_ORIGINS: '',
-    NOTION_TOKEN: TOKEN,
-    NOTION_DATA_SOURCES: JSON.stringify(dataSources),
-    LOGIN_PASSPHRASE: secrets.passphrase,
-    SESSION_SIGNING_KEY: secrets.signingKey,
-  };
-  token = (await issueSession(secrets)).token;
-  const store = new Map<string, any>();
-  const logic = new CoordinatorLogic({
-    get: async (key) => store.get(key),
-    put: async (key, value) => void store.set(key, value),
-  });
-  coordinator = {
-    takeLoginAttempt: (address) => logic.takeLoginAttempt(address),
-    clearLoginAttempts: (address) => logic.clearLoginAttempts(address),
-    createOnce: (key, values) => logic.createOnce(new Notion(notionConfig(settings), fetcher), key, values),
-  };
-});
-afterEach(() => vi.restoreAllMocks());
 
 describe('calculations', () => {
   it('scales, adds and rescales without drifting', () => {
@@ -133,7 +79,7 @@ describe('logging food', () => {
     const { error } = await call('POST', '/nutrition/log', bad);
     expect(Object.keys(error.fields).sort()).toEqual(['amount', 'extra', 'food', 'meal']);
     expect((await call('GET', '/nutrition/day?date=2026-02-30')).status).toBe(400);
-    expect(notion.calls).toBe(0);
+    expect(world.notion.calls).toBe(0);
   });
 
   it('logs once however often it is sent', async () => {
@@ -154,7 +100,7 @@ describe('reading a day', () => {
 
   it('looks at empty days without creating rows', async () => {
     expect(await day()).toEqual({ date: DATE, entries: [], goal: null, waterMl: 0 });
-    expect(notion.pages).toHaveLength(0);
+    expect(world.notion.pages).toHaveLength(0);
   });
 
   it('sets water', async () => {
@@ -208,7 +154,7 @@ describe('finding food', () => {
   });
 
   it('reads USDA foods, leaving out records without calories', async () => {
-    settings.USDA_API_KEY = 'fake-usda-key';
+    world.settings.USDA_API_KEY = 'fake-usda-key';
     const { data } = await call('GET', '/nutrition/search?q=egg');
     expect(data.map((f: any) => f.name)).toEqual(['Egg, whole, raw, fresh', 'MILK DRINK', 'Lab record']);
     expect(data[0]).toMatchObject({ basis: 'per 100 g', calories: 143, protein: 12.6, sourceId: '171287' });
@@ -218,7 +164,7 @@ describe('finding food', () => {
 
   it('explains a missing or rejected USDA key', async () => {
     expect((await call('GET', '/nutrition/search?q=egg')).error.code).toBe('usda_not_configured');
-    settings.USDA_API_KEY = 'wrong';
+    world.settings.USDA_API_KEY = 'wrong';
     expect((await call('GET', '/nutrition/search?q=egg')).error.code).toBe('usda_unavailable');
     expect((await call('GET', '/nutrition/search?q=e')).status).toBe(400);
   });

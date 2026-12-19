@@ -1,5 +1,6 @@
 export * from './nutrition.ts';
 export * from './schema.ts';
+export * from './workout.ts';
 
 /** Response shapes shared by the website and the Worker. */
 

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ApiFailure, type FailureCode } from './api.ts';
-import { errorText, formatNumber, type Language, type Messages } from './i18n.ts';
+import { errorText, formatDate, formatNumber, type Language, type Messages } from './i18n.ts';
 
 export interface AppContextValue {
   t: Messages;
@@ -14,7 +14,8 @@ export function useApp() {
   const app = useContext(AppContext);
   if (!app) throw new Error('AppContext is missing');
   const number = (value: number, decimals = 0) => formatNumber(app.language, value, decimals);
-  return { ...app, number };
+  const date = (value: string) => formatDate(app.language, value);
+  return { ...app, number, date };
 }
 
 export const failureCode = (error: unknown): FailureCode =>
@@ -110,6 +111,7 @@ export function Field({
   optional,
   numeric,
   autoFocus,
+  multiline,
 }: {
   label: string;
   value: string;
@@ -119,9 +121,16 @@ export function Field({
   optional?: boolean;
   numeric?: boolean;
   autoFocus?: boolean;
+  multiline?: boolean;
 }) {
   const { t } = useApp();
   const id = useId();
+  const shared = {
+    id,
+    value,
+    'aria-invalid': error ? true : undefined,
+    'aria-describedby': error ? `${id}-error` : undefined,
+  };
   return (
     <div className="field">
       <label htmlFor={id}>
@@ -129,19 +138,26 @@ export function Field({
         {suffix && <span className="muted"> ({suffix})</span>}
         {optional && <span className="muted"> · {t.optional}</span>}
       </label>
-      <input
-        id={id}
-        type="text"
-        inputMode={numeric ? 'decimal' : undefined}
-        dir={numeric ? 'ltr' : 'auto'}
-        autoComplete="off"
-        autoFocus={autoFocus}
-        maxLength={numeric ? 12 : 200}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-      />
+      {multiline ? (
+        <textarea
+          {...shared}
+          dir="auto"
+          rows={4}
+          maxLength={2000}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      ) : (
+        <input
+          {...shared}
+          type="text"
+          inputMode={numeric ? 'decimal' : undefined}
+          dir={numeric ? 'ltr' : 'auto'}
+          autoComplete="off"
+          autoFocus={autoFocus}
+          maxLength={numeric ? 12 : 200}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
       {error && (
         <p id={`${id}-error`} className="error">
           {error}

@@ -58,6 +58,8 @@ export async function resumeSession(): Promise<boolean> {
     return true;
   } catch (error) {
     if (error instanceof ApiFailure && error.code === 'unauthorized') return false;
+    // Without a connection, carry on with the saved session so a workout can still be logged.
+    if (error instanceof ApiFailure && error.code === 'offline') return true;
     throw error;
   }
 }

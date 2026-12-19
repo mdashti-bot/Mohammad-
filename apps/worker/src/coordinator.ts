@@ -82,8 +82,12 @@ export class CoordinatorLogic {
   }
 
   /** Creates a row, or returns the existing one with the same identifier. */
-  async createOnce(notion: Notion, key: ResourceKey, values: Values): Promise<CreateResult> {
-    const unique = resourceOf(key).unique;
+  async createOnce(
+    notion: Notion,
+    key: ResourceKey,
+    values: Values,
+    unique = resourceOf(key).unique,
+  ): Promise<CreateResult> {
     if (!unique) throw new Error(`${key} has no unique field`);
     const identifier = String(values[unique]);
     const name = `${key}:${identifier}`;

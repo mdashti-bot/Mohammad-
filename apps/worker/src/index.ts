@@ -26,11 +26,11 @@ export class Coordinator extends DurableObject<Env> {
     return this.logic.clearLoginAttempts(address);
   }
 
-  async createOnce(key: ResourceKey, values: Values): Promise<string> {
+  async createOnce(key: ResourceKey, values: Values, by?: string): Promise<string> {
     let outcome: Outcome<unknown>;
     try {
       const notion = new Notion(notionConfig(this.env));
-      outcome = { value: await this.logic.createOnce(notion, key, values) };
+      outcome = { value: await this.logic.createOnce(notion, key, values, by) };
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       const { status, code, message, extra } = error;
@@ -45,8 +45,8 @@ function coordinator(env: Env): CoordinatorCalls {
   return {
     takeLoginAttempt: (address) => stub.takeLoginAttempt(address),
     clearLoginAttempts: (address) => stub.clearLoginAttempts(address),
-    async createOnce(key, values) {
-      const outcome = JSON.parse(await stub.createOnce(key, values)) as Outcome<
+    async createOnce(key, values, by) {
+      const outcome = JSON.parse(await stub.createOnce(key, values, by)) as Outcome<
         Awaited<ReturnType<CoordinatorCalls['createOnce']>>
       >;
       if ('value' in outcome) return outcome.value;

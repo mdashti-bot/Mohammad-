@@ -1,6 +1,8 @@
 import type { FailureCode } from './api.ts';
+import { workoutAr, workoutEn } from './workouts/messages.ts';
 
 const en = {
+  ...workoutEn,
   title: 'Fitness System',
   signInIntro: 'Sign in to see your data.',
   passphrase: 'Passphrase',
@@ -112,6 +114,7 @@ export type Messages = typeof en;
 export type Language = 'en' | 'ar';
 
 const ar: Messages = {
+  ...workoutAr,
   title: 'نظام اللياقة',
   signInIntro: 'سجّل الدخول لعرض بياناتك.',
   passphrase: 'عبارة المرور',

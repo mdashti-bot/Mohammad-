@@ -5,7 +5,6 @@ import {
   resourceOf,
   type DaySummary,
   type Resource,
-  type ResourceKey,
   type Row,
   type Unit,
   type Values,
@@ -14,10 +13,8 @@ import type { Coordinator } from './app.ts';
 import { parseValues } from './convert.ts';
 import type { CreateResult } from './coordinator.ts';
 import { ApiError } from './errors.ts';
-import type { ListOptions, Notion, Record_ } from './notion.ts';
+import type { Notion, Record_ } from './notion.ts';
 
-const PAGE = 100;
-const MAX_PAGES = 5;
 /** Cloudflare's free plan limits how many calls one request may make. */
 const MAX_RELINKED_DAYS = 20;
 
@@ -43,22 +40,10 @@ const goalInput: Resource = {
   fields: { ...pick(goals, 'effectiveFrom', 'calories', 'protein', 'carbs', 'fat'), waterMl: goals.waterMl! },
 };
 
-async function listAll(notion: Notion, key: ResourceKey, options: ListOptions): Promise<Record_[]> {
-  const items: Record_[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const result = await notion.list(key, { ...options, cursor, limit: PAGE });
-    items.push(...result.items);
-    if (!result.nextCursor) break;
-    cursor = result.nextCursor;
-  }
-  return items;
-}
-
 /** Reads a day without creating anything, so looking through history leaves no empty rows. */
 export async function readDay(notion: Notion, date: string): Promise<DaySummary> {
   const [entries, days, targets] = await Promise.all([
-    listAll(notion, 'foodLog', { from: date, to: date }),
+    notion.listAll('foodLog', { from: date, to: date }),
     notion.list('days', { where: { date }, limit: 1 }),
     notion.list('goals', { to: date, limit: 1 }),
   ]);
@@ -113,7 +98,7 @@ export async function setWater(
 export async function setGoal(notion: Notion, body: unknown): Promise<Record_> {
   const values = parseValues(goalInput, body, false);
   const from = values.effectiveFrom as string;
-  const later = (await listAll(notion, 'goals', { from })).map((g) => ({
+  const later = (await notion.listAll('goals', { from })).map((g) => ({
     id: g.id,
     from: g.effectiveFrom as string,
   }));

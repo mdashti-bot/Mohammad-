@@ -4,6 +4,8 @@ import { directionOf, errorText, messages, parseLanguage } from './i18n.ts';
 import { NutritionDay } from './nutrition/NutritionDay.tsx';
 import { Settings } from './Settings.tsx';
 import { AppContext, ErrorMessage, failureCode, useApp } from './ui.tsx';
+import { draftStore, forgetWorkout } from './workouts/draft.ts';
+import { Workouts } from './workouts/Workouts.tsx';
 
 const LANGUAGE_KEY = 'language';
 
@@ -54,7 +56,7 @@ function SignIn({ notice, onDone }: { notice?: FailureCode; onDone: () => void }
   );
 }
 
-const screens = ['nutrition', 'settings'] as const;
+const screens = ['nutrition', 'workouts', 'settings'] as const;
 type Screen = (typeof screens)[number];
 
 type View =
@@ -66,7 +68,7 @@ type View =
 export function App() {
   const [language, setLanguage] = useState(() => parseLanguage(localStorage.getItem(LANGUAGE_KEY)));
   const [view, setView] = useState<View>({ name: 'loading' });
-  const [screen, setScreen] = useState<Screen>('nutrition');
+  const [screen, setScreen] = useState<Screen>(() => (draftStore.get() ? 'workouts' : 'nutrition'));
   const t = messages[language];
   const other = language === 'en' ? 'ar' : 'en';
 
@@ -109,6 +111,7 @@ export function App() {
                 type="button"
                 onClick={() => {
                   signOut();
+                  forgetWorkout();
                   setView({ name: 'signIn' });
                 }}
               >
@@ -141,6 +144,7 @@ export function App() {
               ))}
             </nav>
             {screen === 'nutrition' && <NutritionDay onSetTargets={() => setScreen('settings')} />}
+            {screen === 'workouts' && <Workouts />}
             {screen === 'settings' && <Settings />}
           </>
         )}

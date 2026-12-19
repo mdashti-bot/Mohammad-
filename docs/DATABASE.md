@@ -53,6 +53,13 @@ The Worker's copy of these databases is `packages/shared/src/schema.ts`. Change 
 6. **Compare progress only within the same exercise and equipment.**
 7. **Archive foods, meals, recipes and exercises** instead of deleting them, so old logs keep their links.
 
+8. **One exercise row per equipment variation**, linked to one piece of equipment. Each set also stores its equipment.
+9. **Pull-ups, dips and similar:** weight is the added weight, so 0 means bodyweight only.
+
+## Starter data
+
+`apps/worker/src/catalog.ts` holds the starter equipment, exercises and program. The website copies it into Notion once, in small batches, and skips names that already exist. After that Notion is the only source: changing the file does not change existing rows.
+
 ## Ingredient and plan text
 
 A Notion relation cannot hold a quantity, so two properties hold JSON written by the website. The relation next to each one is kept in step, so links still work inside Notion.

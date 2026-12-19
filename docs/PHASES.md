@@ -40,10 +40,25 @@ Work happens one phase at a time. The next phase starts only with the owner's ex
 - [x] Daily totals, what is left, favourites, recent foods, history and water
 - [x] Tested in English and Arabic, on desktop and phone sizes
 - [x] USDA key added, and search confirmed on the live website
-- [ ] Owner's approval
+- [x] Owner's approval
 
 Left for a later phase: saved meals, recipes, barcode scanner, weekly and monthly reports.
 
-## Phase 5 onwards
+## Phase 5: Workout tracker
+
+- [x] Starter equipment, exercises and Push, Pull, Legs program, all editable
+- [x] Up to five choices per muscle group, based on the gym's equipment and preferences
+- [x] Custom exercises and equipment; replacing exercises during a workout
+- [x] Every set recorded with weight, reps, RPE, type and note
+- [x] Sets kept on the device and sent when the connection returns
+- [x] Last time's weights, only for the same exercise and equipment
+- [x] Rest timer and workout history
+- [x] Tested in English and Arabic, on desktop and phone sizes
+- [ ] Starter data added on the live website
+- [ ] Owner's approval
+
+Left for a later phase: progress charts, personal records, body measurements, exercise photos.
+
+## Phase 6 onwards
 
 Not defined here. The original brief was cut off partway through Phase 1, so the remaining phases need to be supplied or agreed by the owner.
