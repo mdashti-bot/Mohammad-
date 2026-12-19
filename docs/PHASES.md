@@ -28,7 +28,7 @@ Work happens one phase at a time. The next phase starts only with the owner's ex
 - [x] Website sign-in in English and Arabic
 - [x] Tested locally against a stand-in for Notion
 - [x] Live on Cloudflare; reading, writing and duplicate prevention tested with the real Notion databases
-- [ ] Public website switched on
+- [x] Public website switched on
 - [ ] Owner's approval
 
 ## Phase 4 onwards
