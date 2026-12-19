@@ -39,7 +39,7 @@ Work happens one phase at a time. The next phase starts only with the owner's ex
 - [x] Logging in g, ml or servings, with edit and delete
 - [x] Daily totals, what is left, favourites, recent foods, history and water
 - [x] Tested in English and Arabic, on desktop and phone sizes
-- [ ] USDA key added
+- [x] USDA key added, and search confirmed on the live website
 - [ ] Owner's approval
 
 Left for a later phase: saved meals, recipes, barcode scanner, weekly and monthly reports.
