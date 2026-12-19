@@ -1,0 +1,10 @@
+# Copy to .dev.vars for local development. .dev.vars is ignored by Git.
+# In production, set each one with: npx wrangler secret put NAME
+# None of these is used in Phase 1.
+
+NOTION_TOKEN=
+WHOOP_CLIENT_ID=
+WHOOP_CLIENT_SECRET=
+USDA_API_KEY=
+SESSION_SIGNING_KEY=
+MAKE_SHARED_SECRET=

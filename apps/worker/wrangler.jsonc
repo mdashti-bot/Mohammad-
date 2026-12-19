@@ -1,0 +1,12 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "fitness-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // Comma-separated origins. Add https://<github-username>.github.io when the site is published.
+    // Secrets never go in this file: use `wrangler secret put` (see docs/SECURITY.md).
+    "ALLOWED_ORIGINS": "http://localhost:5173"
+  }
+}

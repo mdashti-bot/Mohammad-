@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.wrangler/
+coverage/
+*.log
+
+# Secrets: never commit. Only the .example files are tracked.
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Personal data exports
+backups/
+exports/
+
+.DS_Store
+Thumbs.db
