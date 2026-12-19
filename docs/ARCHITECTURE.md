@@ -37,7 +37,7 @@ Make.com (schedules, reports, backups; calls the Worker with a shared secret)
 
 ## Databases
 
-The 16 requested databases. Exact properties are designed in the database phase.
+The 16 requested databases. The full design is in [DATABASE.md](DATABASE.md).
 
 | Database | Main relations | Notes |
 |---|---|---|
@@ -58,9 +58,9 @@ The 16 requested databases. Exact properties are designed in the database phase.
 | Daily Activity | - | One row per day: strain, water, soreness, fatigue, energy, rest day |
 | Achievements | Exercise, Session | |
 
-### Open for the database phase
+### Database decisions
 
-- Saved Meals and Recipes need a quantity per ingredient, which a Notion relation cannot hold. Options: two extra line-item databases, or a structured text property.
+- Decided: ingredient quantities are stored as structured text, because a Notion relation cannot hold a quantity.
 - Decided: the new system replaces the existing Notion fitness databases and starts empty, with no history imported. The old databases are not removed without a separate confirmation, and any automation that depends on them is switched off first.
 
 ## Known limits

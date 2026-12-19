@@ -10,8 +10,16 @@ Work happens one phase at a time. The next phase starts only with the owner's ex
 - [x] Automated checks and a deployment workflow (inactive)
 - [x] Local Git repository
 - [x] GitHub repository created and pushed
+- [x] Owner's approval
+
+## Phase 2: Notion databases
+
+- [x] 16 databases with relations, rollups and formulas
+- [x] Calculations tested
+- [x] Design documented
+- [ ] Test rows removed
 - [ ] Owner's approval
 
-## Phase 2 onwards
+## Phase 3 onwards
 
 Not defined here. The original brief was cut off partway through Phase 1, so the remaining phases need to be supplied or agreed by the owner.

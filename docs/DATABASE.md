@@ -1,0 +1,58 @@
+# Notion database design
+
+Sixteen databases on one private Notion page. Database ids are configuration for the Worker and are never committed.
+
+The Worker finds properties by name, so renaming one in Notion breaks the website.
+
+## Databases
+
+| Database | One row is | Links to |
+|---|---|---|
+| User Profile | The owner's settings | |
+| Nutrition Goals | A set of daily targets, from a date | User Profile, Daily Activity |
+| Food Database | A food, per 100 g or 100 ml | |
+| Daily Food Log | One item eaten | Daily Activity, Food, Saved Meal, Recipe |
+| Saved Meals | A reusable meal | Foods |
+| Recipes | A recipe, with whole-batch totals | Foods |
+| Workout Programs | A training day, such as Push A | Exercises |
+| Exercises | One exercise variation | Equipment |
+| Equipment | One piece of equipment | |
+| Workout Sessions | One workout | Workout Programs, Daily Activity |
+| Workout Sets | One set | Workout Sessions, Exercises, Equipment |
+| Body Measurements | One measurement day | |
+| WHOOP Recovery | One WHOOP cycle | Daily Activity, Sleep Records |
+| Sleep Records | One sleep | Daily Activity |
+| Daily Activity | One Kuwait calendar day | Nutrition Goals |
+| Achievements | One achievement earned | Exercises, Equipment, Workout Sessions |
+
+## Calculated in Notion
+
+| Where | Value | Rule |
+|---|---|---|
+| Daily Activity | Eaten, target and remaining calories, protein, carbs and fat | Remaining = target - eaten |
+| Recipes | Calories and macros per 100 g | Batch total / cooked weight |
+| Sleep Records | Duration | Light + deep + REM; awake time is left out |
+| Workout Sets | Volume | Weight x reps |
+| Workout Sets | Estimated 1RM | Epley: weight x (1 + reps / 30) |
+| Workout Sessions | Total volume, reps and sets; duration | Completed sets only, without warm-ups |
+
+Weekly averages, streaks, records and period comparisons belong to the Worker, because Notion cannot compare rows over time reliably.
+
+## Rules the Worker must keep
+
+1. **One Daily Activity row per day**, titled `YYYY-MM-DD`. Look it up before creating it.
+2. **Link each day to one goal**, the latest whose Effective From is not after that day. Two goals on a day would add together.
+3. **Change targets by adding a goal row**, not by editing an old one, or past days change too.
+4. **Food log values are for the amount eaten.** For example, 30 g of a food with 143 kcal per 100 g is saved as 42.9 kcal.
+5. **Prevent duplicates** by looking up `Entry ID` (website) or the WHOOP id (sync) before writing. Notion does not enforce unique values.
+6. **Compare progress only within the same exercise and equipment.**
+7. **Archive foods, meals, recipes and exercises** instead of deleting them, so old logs keep their links.
+
+## Ingredient and plan text
+
+A Notion relation cannot hold a quantity, so two properties hold JSON written by the website. The relation next to each one is kept in step, so links still work inside Notion.
+
+- `Ingredients` in Saved Meals and Recipes: `[{"food": "<page id>", "amount": 30, "unit": "g"}]`
+- `Plan` in Workout Programs: `[{"exercise": "<page id>", "sets": 3, "reps": "8-12"}]`
+
+This keeps the requested 16 databases. The cost is that quantities are awkward to edit by hand in Notion.
