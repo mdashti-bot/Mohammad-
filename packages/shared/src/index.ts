@@ -1,13 +1,44 @@
+export * from './schema.ts';
+
 /** Response shapes shared by the website and the Worker. */
 
-export type ApiErrorCode = 'not_found' | 'method_not_allowed' | 'internal_error';
+export type ApiErrorCode =
+  | 'bad_request'
+  | 'invalid_input'
+  | 'unauthorized'
+  | 'wrong_passphrase'
+  | 'too_many_attempts'
+  | 'not_found'
+  | 'method_not_allowed'
+  | 'not_configured'
+  | 'notion_unavailable'
+  | 'internal_error';
 
 export type ApiResponse<T> =
   | { ok: true; data: T }
-  | { ok: false; error: { code: ApiErrorCode; message: string; requestId: string } };
+  | {
+      ok: false;
+      error: { code: ApiErrorCode; message: string; requestId: string; fields?: Record<string, string> };
+    };
 
 export interface Health {
   service: 'fitness-worker';
   status: 'healthy';
   time: string;
+}
+
+export interface Session {
+  token: string;
+  /** Milliseconds since 1970. */
+  expiresAt: number;
+}
+
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+export interface SetupCheck {
+  ready: boolean;
+  problems: string[];
 }

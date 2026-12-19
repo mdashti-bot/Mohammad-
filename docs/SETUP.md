@@ -1,0 +1,76 @@
+# Going live
+
+Run the commands in PowerShell, from the project folder. Type secrets only into the prompts these commands show. Never put them in a file that Git tracks, in a chat, or in the website.
+
+## 1. Cloudflare
+
+1. Create a free account at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up).
+2. Connect this PC. A browser window asks you to approve:
+
+   ```powershell
+   npm.cmd run worker:login
+   ```
+
+3. Publish the Worker. The first time, Cloudflare asks you to choose a `workers.dev` name:
+
+   ```powershell
+   npm.cmd run worker:deploy
+   ```
+
+   Note the address it prints, such as `https://fitness-worker.NAME.workers.dev`. Until step 3 is done, the Worker refuses every sign-in.
+
+## 2. Notion access key
+
+1. Open [notion.so/profile/integrations](https://www.notion.so/profile/integrations) and create an **internal** integration called `Fitness Worker`.
+2. Give it permission to read, update and insert content. It needs no access to user information.
+3. Give it access to the **Fitness System** page only.
+4. Keep the page open; the next step needs the secret it shows.
+
+## 3. Secrets
+
+Each command asks for the value and hides it as you type.
+
+The Notion secret:
+
+```powershell
+npm.cmd run worker:secret -- NOTION_TOKEN
+```
+
+Your sign-in passphrase, at least 12 characters. Use one you use nowhere else; four or more random words work well:
+
+```powershell
+npm.cmd run worker:secret -- LOGIN_PASSPHRASE
+```
+
+The key that signs sessions, generated and sent without being shown:
+
+```powershell
+node -e "process.stdout.write(require('crypto').randomBytes(48).toString('base64url'))" | npm.cmd run worker:secret -- SESSION_SIGNING_KEY
+```
+
+The Notion database ids, from the private file on this PC:
+
+```powershell
+Get-Content apps/worker/notion.local.json | npm.cmd run worker:secret -- NOTION_DATA_SOURCES
+```
+
+## 4. Website
+
+In the GitHub repository:
+
+1. **Settings > Pages**: set the source to **GitHub Actions**.
+2. **Settings > Secrets and variables > Actions > Variables**: add `VITE_API_BASE_URL` with the Worker address, and `PAGES_ENABLED` with `true`.
+3. **Actions**: run the latest **Check and deploy** workflow again.
+
+If the website's address does not start with an origin listed in `ALLOWED_ORIGINS` in `apps/worker/wrangler.jsonc`, add it and publish the Worker again.
+
+Sign in on the website. **Notion connection: Ready** means all 16 databases match what the Worker expects. Otherwise it lists what to fix.
+
+## Later
+
+- **Sign out every device:** set a new `LOGIN_PASSPHRASE` or `SESSION_SIGNING_KEY`.
+- **A secret may have leaked:** replace it at Notion first, then run the secret command again.
+
+## Trying it without any accounts
+
+`npm run dev:notion` starts a stand-in for Notion that keeps rows in memory. With `NOTION_API_BASE=http://127.0.0.1:8790` in `apps/worker/.dev.vars`, the Worker uses it instead of the real Notion. Never set `NOTION_API_BASE` in production, because the Worker sends its Notion key to that address.

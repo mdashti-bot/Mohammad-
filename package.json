@@ -10,6 +10,10 @@
   "scripts": {
     "dev:web": "npm run dev -w @fitness/web",
     "dev:worker": "npm run dev -w @fitness/worker",
+    "dev:notion": "npm run fake-notion -w @fitness/worker",
+    "worker:login": "npm run login -w @fitness/worker",
+    "worker:deploy": "npm run deploy -w @fitness/worker",
+    "worker:secret": "npm run secret -w @fitness/worker --",
     "build": "npm run build -w @fitness/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present"

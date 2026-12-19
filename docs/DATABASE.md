@@ -36,9 +36,13 @@ The Worker finds properties by name, so renaming one in Notion breaks the websit
 | Workout Sets | Estimated 1RM | Epley: weight x (1 + reps / 30) |
 | Workout Sessions | Total volume, reps and sets; duration | Completed sets only, without warm-ups |
 
+These are for reading inside Notion. The website does not use the Daily Activity and Workout Sessions totals, because Notion's API only reads the first 25 linked rows; the totals are calculated from the rows instead.
+
 Weekly averages, streaks, records and period comparisons belong to the Worker, because Notion cannot compare rows over time reliably.
 
 ## Rules the Worker must keep
+
+The Worker's copy of these databases is `packages/shared/src/schema.ts`. Change it whenever Notion changes; `/setup/check` reports any difference. Photo and media files are not in it yet.
 
 1. **One Daily Activity row per day**, titled `YYYY-MM-DD`. Look it up before creating it.
 2. **Link each day to one goal**, the latest whose Effective From is not after that day. Two goals on a day would add together.

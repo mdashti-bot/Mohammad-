@@ -6,24 +6,35 @@ The repository and website are public. Assume everything in either can be read b
 
 | Secret | Production | Local development |
 |---|---|---|
-| Notion token, WHOOP client id and secret, USDA key, session signing key, Make shared secret | Cloudflare Worker secrets (`npx wrangler secret put NAME`) | `apps/worker/.dev.vars`, ignored by Git |
-| WHOOP access and refresh tokens | Durable Object storage | Local Worker storage |
+| Notion key and database ids, sign-in passphrase, session signing key; later WHOOP, USDA and Make secrets | Cloudflare Worker secrets | `apps/worker/.dev.vars` and `*.local.json`, ignored by Git |
+| WHOOP access and refresh tokens (later) | Durable Object storage | Local Worker storage |
 
 - `VITE_` variables are public. Only the Worker's address goes there.
 - Do not commit Notion database ids, exports, measurements or photos.
 - If a secret is ever committed, replace it at the provider. Deleting the commit is not enough.
 
+## Signing in
+
+- There is one owner and one passphrase, at least 12 characters long.
+- Five attempts are allowed per network in 15 minutes, and 100 in total. Attempts are counted in one place before the passphrase is checked, so sending many at once does not help.
+- Someone using many networks could reach the total limit and block new sign-ins for up to 15 minutes. Devices already signed in keep working.
+- A session lasts 7 days and renews when the website opens. The passphrase is needed again 30 days after signing in.
+- Changing the passphrase or signing key signs out every device.
+
+## Requests
+
+- Every endpoint except `/health` and `/login` needs a valid session.
+- The Worker checks every value against the schema and rejects unknown fields.
+- A record is only reachable through its own database.
+- Deleting moves a row to Notion's Trash, where it can be restored.
+- Visitors see a safe message and a request id. Logs hold the path, status and timing, never searches, values or tokens.
+- A create that fails without a clear answer is not repeated automatically. Sending the same `entryId` again is safe.
+
+## Known risk
+
+The session is kept in the browser's local storage, which every site under the same `github.io` account shares. Another project published from this account could read it, so publish only code you trust there, or give this website its own domain. The built page's content security policy blocks scripts from other sites.
+
 ## Rules for later phases
 
-- Every Worker endpoint except `/health` and login requires a valid session or the Make shared secret.
-- Login attempts are limited.
-- All input is validated in the Worker, even when the website has already checked it.
-- Errors returned to the browser carry a request id, never internal details.
-- Logs never contain tokens or health values.
-- Notion access is limited to the fitness pages only.
-
-## In place now
-
-- Origin allowlist, safe error responses and request ids in the Worker.
-- Content security policy in the built website.
-- Ignore rules for secret files and personal exports.
+- Make.com calls use their own shared secret, never a session.
+- Logs never contain health values.

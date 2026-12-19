@@ -4,9 +4,13 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-06-01",
   "observability": { "enabled": true },
+  "durable_objects": {
+    "bindings": [{ "name": "COORDINATOR", "class_name": "Coordinator" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Coordinator"] }],
   "vars": {
-    // Comma-separated origins. Add https://<github-username>.github.io when the site is published.
-    // Secrets never go in this file: use `wrangler secret put` (see docs/SECURITY.md).
-    "ALLOWED_ORIGINS": "http://localhost:5173"
+    // Comma-separated origins allowed to call the Worker from a browser.
+    // Secrets never go in this file: use `wrangler secret put` (see docs/SETUP.md).
+    "ALLOWED_ORIGINS": "http://localhost:5173,https://mdashti-bot.github.io"
   }
 }

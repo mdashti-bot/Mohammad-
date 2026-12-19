@@ -1,62 +1,61 @@
-import type { ApiErrorCode, ApiResponse, Health } from '@fitness/shared';
+import { DurableObject } from 'cloudflare:workers';
+import type { ResourceKey, Values } from '@fitness/shared';
+import { handleRequest, type Coordinator as CoordinatorCalls } from './app.ts';
+import { notionConfig, type Settings } from './config.ts';
+import { CoordinatorLogic } from './coordinator.ts';
+import { ApiError } from './errors.ts';
+import { Notion } from './notion.ts';
 
-export interface Env {
-  ALLOWED_ORIGINS: string;
+interface Env extends Settings {
+  COORDINATOR: DurableObjectNamespace<Coordinator>;
 }
 
-function corsHeaders(request: Request, env: Env): Record<string, string> {
-  const origin = request.headers.get('Origin');
-  const allowed = env.ALLOWED_ORIGINS.split(',').map((o) => o.trim());
-  if (!origin || !allowed.includes(origin)) return { Vary: 'Origin' };
-  return {
-    'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-    'Access-Control-Max-Age': '86400',
-    Vary: 'Origin',
-  };
-}
+type Outcome<T> =
+  | { value: T }
+  | { failure: Pick<ApiError, 'status' | 'code' | 'message' | 'extra'> };
 
-function json<T>(body: ApiResponse<T>, status: number, headers: Record<string, string>): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      ...headers,
-    },
-  });
-}
+/** Errors lose their class when they cross from the Durable Object, so they travel as data. */
+export class Coordinator extends DurableObject<Env> {
+  private readonly logic = new CoordinatorLogic(this.ctx.storage);
 
-export async function handleRequest(request: Request, env: Env): Promise<Response> {
-  const requestId = crypto.randomUUID();
-  let cors: Record<string, string> = {};
-  const fail = (code: ApiErrorCode, message: string, status: number, extra = {}) =>
-    json({ ok: false, error: { code, message, requestId } }, status, { ...cors, ...extra });
+  takeLoginAttempt(address: string) {
+    return this.logic.takeLoginAttempt(address);
+  }
 
-  try {
-    cors = corsHeaders(request, env);
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  clearLoginAttempts(address: string) {
+    return this.logic.clearLoginAttempts(address);
+  }
 
-    const { pathname } = new URL(request.url);
-    if (pathname === '/health') {
-      if (request.method !== 'GET') {
-        return fail('method_not_allowed', 'Use GET.', 405, { Allow: 'GET' });
-      }
-      const data: Health = {
-        service: 'fitness-worker',
-        status: 'healthy',
-        time: new Date().toISOString(),
-      };
-      return json({ ok: true, data }, 200, cors);
+  async createOnce(key: ResourceKey, values: Values): Promise<string> {
+    let outcome: Outcome<unknown>;
+    try {
+      const notion = new Notion(notionConfig(this.env));
+      outcome = { value: await this.logic.createOnce(notion, key, values) };
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      const { status, code, message, extra } = error;
+      outcome = { failure: { status, code, message, extra } };
     }
-    return fail('not_found', 'No such endpoint.', 404);
-  } catch (error) {
-    // Details go to the log only; the client gets an id to look them up with.
-    console.error(JSON.stringify({ requestId, error: String(error) }));
-    return fail('internal_error', 'Something went wrong.', 500);
+    return JSON.stringify(outcome);
   }
 }
 
-export default { fetch: handleRequest } satisfies ExportedHandler<Env>;
+function coordinator(env: Env): CoordinatorCalls {
+  const stub = env.COORDINATOR.get(env.COORDINATOR.idFromName('main'));
+  return {
+    takeLoginAttempt: (address) => stub.takeLoginAttempt(address),
+    clearLoginAttempts: (address) => stub.clearLoginAttempts(address),
+    async createOnce(key, values) {
+      const outcome = JSON.parse(await stub.createOnce(key, values)) as Outcome<
+        Awaited<ReturnType<CoordinatorCalls['createOnce']>>
+      >;
+      if ('value' in outcome) return outcome.value;
+      const { status, code, message, extra } = outcome.failure;
+      throw new ApiError(status, code, message, extra);
+    },
+  };
+}
+
+export default {
+  fetch: (request, env) => handleRequest(request, { settings: env, coordinator: coordinator(env) }),
+} satisfies ExportedHandler<Env>;

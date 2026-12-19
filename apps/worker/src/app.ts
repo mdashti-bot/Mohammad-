@@ -1,0 +1,240 @@
+import {
+  isResourceKey,
+  resourceOf,
+  type ApiResponse,
+  type Health,
+  type ResourceKey,
+  type Values,
+} from '@fitness/shared';
+import { issueSession, passphraseMatches, requireSession } from './auth.ts';
+import { authSecrets, notionConfig, type Settings } from './config.ts';
+import { isDate, isId, parseValues } from './convert.ts';
+import type { CreateResult } from './coordinator.ts';
+import { ApiError } from './errors.ts';
+import { Notion, type ListOptions } from './notion.ts';
+
+const MAX_BODY = 64 * 1024;
+
+export interface Coordinator {
+  takeLoginAttempt(address: string): Promise<number>;
+  clearLoginAttempts(address: string): Promise<void>;
+  createOnce(key: ResourceKey, values: Values): Promise<CreateResult>;
+}
+
+export interface Context {
+  settings: Settings;
+  coordinator: Coordinator;
+  fetcher?: typeof fetch;
+}
+
+interface Reply {
+  data: unknown;
+  status?: number;
+}
+
+function corsHeaders(request: Request, settings: Settings): Record<string, string> {
+  const origin = request.headers.get('Origin');
+  const allowed = settings.ALLOWED_ORIGINS.split(',').map((o) => o.trim());
+  if (!origin || !allowed.includes(origin)) return { Vary: 'Origin' };
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Expose-Headers': 'Retry-After',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
+function json(body: ApiResponse<unknown>, status: number, headers: Record<string, string>): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...headers,
+    },
+  });
+}
+
+async function readJson(request: Request): Promise<unknown> {
+  const tooLarge = new ApiError(413, 'bad_request', 'The request is too large.');
+  if (Number(request.headers.get('Content-Length')) > MAX_BODY) throw tooLarge;
+  const body = await request.text();
+  if (body.length > MAX_BODY) throw tooLarge;
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new ApiError(400, 'bad_request', 'Send valid JSON.');
+  }
+}
+
+function allow(request: Request, ...methods: string[]): void {
+  if (!methods.includes(request.method)) {
+    throw new ApiError(405, 'method_not_allowed', `Use ${methods.join(' or ')}.`, {
+      allow: methods.join(', '),
+    });
+  }
+}
+
+async function login(request: Request, { settings, coordinator }: Context): Promise<Reply> {
+  const secrets = authSecrets(settings);
+  const body = (await readJson(request)) as { passphrase?: unknown } | null;
+  const passphrase = body?.passphrase;
+  if (typeof passphrase !== 'string' || passphrase.length > 500) {
+    throw new ApiError(400, 'bad_request', 'Enter your passphrase.');
+  }
+  const address = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const retryAfter = await coordinator.takeLoginAttempt(address);
+  if (retryAfter) {
+    throw new ApiError(429, 'too_many_attempts', 'Too many attempts. Try again later.', { retryAfter });
+  }
+  if (!(await passphraseMatches(passphrase, secrets))) {
+    throw new ApiError(401, 'wrong_passphrase', 'That passphrase is not right.');
+  }
+  await coordinator.clearLoginAttempts(address);
+  return { data: await issueSession(secrets) };
+}
+
+/** Reads from, to, q, cursor and limit; any other name filters on that field. */
+function listOptions(params: URLSearchParams): ListOptions {
+  const options: ListOptions = {};
+  const where: Record<string, string> = {};
+  for (const [name, value] of params) {
+    if (value.length > 200) throw new ApiError(400, 'bad_request', 'A filter value is too long.');
+    if (name === 'from' || name === 'to') {
+      if (!isDate(value)) throw new ApiError(400, 'bad_request', 'Dates must be YYYY-MM-DD.');
+      options[name] = value;
+    } else if (name === 'limit') {
+      const limit = Number(value);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new ApiError(400, 'bad_request', 'The limit must be from 1 to 100.');
+      }
+      options.limit = limit;
+    } else if (name === 'q') options.search = value;
+    else if (name === 'cursor') options.cursor = value;
+    else where[name] = value;
+  }
+  return { ...options, where };
+}
+
+async function data(
+  request: Request,
+  context: Context,
+  key: ResourceKey,
+  id: string | undefined,
+  params: URLSearchParams,
+): Promise<Reply> {
+  const resource = resourceOf(key);
+  const notion = new Notion(notionConfig(context.settings), context.fetcher);
+
+  if (id === undefined) {
+    allow(request, 'GET', 'POST');
+    if (request.method === 'GET') return { data: await notion.list(key, listOptions(params)) };
+    let body = await readJson(request);
+    if (key === 'days' && body && typeof body === 'object' && 'date' in body) {
+      body = { ...body, name: body.date };
+    }
+    const values = parseValues(resource, body, false);
+    if (!resource.unique) return { data: await notion.create(key, values), status: 201 };
+    const { record, created } = await context.coordinator.createOnce(key, values);
+    return { data: record, status: created ? 201 : 200 };
+  }
+
+  if (!isId(id)) throw new ApiError(404, 'not_found', 'That record does not exist.');
+  allow(request, 'GET', 'PATCH', 'DELETE');
+  if (request.method === 'GET') return { data: await notion.get(key, id) };
+  if (request.method === 'PATCH') {
+    return { data: await notion.update(key, id, parseValues(resource, await readJson(request), true)) };
+  }
+  if ('archived' in resource.fields) {
+    throw new ApiError(405, 'method_not_allowed', 'Archive this instead, so old logs keep their links.', {
+      allow: 'GET, PATCH',
+    });
+  }
+  await notion.trash(key, id);
+  return { data: { id } };
+}
+
+async function route(request: Request, context: Context): Promise<Reply> {
+  const { pathname, searchParams } = new URL(request.url);
+
+  if (pathname === '/health') {
+    allow(request, 'GET');
+    const health: Health = {
+      service: 'fitness-worker',
+      status: 'healthy',
+      time: new Date().toISOString(),
+    };
+    return { data: health };
+  }
+  if (pathname === '/login') {
+    allow(request, 'POST');
+    return login(request, context);
+  }
+
+  // Everything below needs a session, including unknown paths, which then reveal nothing.
+  const secrets = authSecrets(context.settings);
+  const session = await requireSession(request, secrets);
+
+  if (pathname === '/session/renew') {
+    allow(request, 'POST');
+    return { data: await issueSession(secrets, Date.now(), session.loggedInAt) };
+  }
+  if (pathname === '/setup/check') {
+    allow(request, 'GET');
+    return { data: await new Notion(notionConfig(context.settings), context.fetcher).checkSetup() };
+  }
+  const [, area, key = '', id, ...rest] = pathname.split('/');
+  if (area === 'data' && isResourceKey(key) && rest.length === 0) {
+    return data(request, context, key, id, searchParams);
+  }
+  throw new ApiError(404, 'not_found', 'No such endpoint.');
+}
+
+export async function handleRequest(request: Request, context: Context): Promise<Response> {
+  const requestId = crypto.randomUUID();
+  const started = Date.now();
+  let cors: Record<string, string> = {};
+  let response: Response;
+  try {
+    cors = corsHeaders(request, context.settings);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const reply = await route(request, context);
+    response = json({ ok: true, data: reply.data }, reply.status ?? 200, cors);
+  } catch (error) {
+    if (error instanceof ApiError) {
+      const { code, message, status, extra } = error;
+      response = json(
+        { ok: false, error: { code, message, requestId, ...(extra.fields && { fields: extra.fields }) } },
+        status,
+        {
+          ...cors,
+          ...(extra.retryAfter && { 'Retry-After': String(extra.retryAfter) }),
+          ...(extra.allow && { Allow: extra.allow }),
+        },
+      );
+    } else {
+      // Details go to the log only; the client gets an id to look them up with.
+      console.error(JSON.stringify({ event: 'error', requestId, error: String(error) }));
+      response = json(
+        { ok: false, error: { code: 'internal_error', message: 'Something went wrong.', requestId } },
+        500,
+        cors,
+      );
+    }
+  }
+  // The query string is left out, because searches and filters are personal.
+  console.log(
+    JSON.stringify({
+      event: 'request',
+      requestId,
+      method: request.method,
+      path: new URL(request.url).pathname,
+      status: response.status,
+      ms: Date.now() - started,
+    }),
+  );
+  return response;
+}

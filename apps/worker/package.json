@@ -5,6 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "fake-notion": "node test/fake-notion.ts",
+    "login": "wrangler login",
+    "deploy": "wrangler deploy",
+    "secret": "wrangler secret put",
     "check:bundle": "wrangler deploy --dry-run --outdir dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

@@ -1,10 +1,11 @@
 # Fitness System
 
-A personal system for nutrition, training, body measurements and WHOOP data. Currently at Phase 2: the foundation and the Notion databases.
+A personal system for nutrition, training, body measurements and WHOOP data. Currently at Phase 3: the foundation, the Notion databases and the secure backend.
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database design](docs/DATABASE.md)
 - [Security](docs/SECURITY.md)
+- [Going live](docs/SETUP.md)
 - [Phases](docs/PHASES.md)
 
 ## Structure
@@ -22,8 +23,8 @@ docs              Design documents
 Requires Node.js 26. In Windows PowerShell, use `npm.cmd` if `npm` is blocked by the execution policy.
 
 1. `npm install`
-2. Copy `apps/web/.env.example` to `apps/web/.env.local`
-3. `npm run dev:worker`, and in a second terminal `npm run dev:web`
+2. Copy `apps/web/.env.example` to `apps/web/.env.local`, and `apps/worker/.dev.vars.example` to `apps/worker/.dev.vars`, then fill in the second
+3. In three terminals: `npm run dev:notion`, `npm run dev:worker` and `npm run dev:web`
 4. Open http://localhost:5173
 
 Checks: `npm run typecheck`, `npm test`, `npm run build`

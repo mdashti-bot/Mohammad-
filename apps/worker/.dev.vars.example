@@ -1,10 +1,18 @@
 # Copy to .dev.vars for local development. .dev.vars is ignored by Git.
-# In production, set each one with: npx wrangler secret put NAME
-# None of these is used in Phase 1.
+# In production, set each secret as described in docs/SETUP.md.
 
-NOTION_TOKEN=
+# Uses the stand-in from `npm run dev:notion`. Never set this in production.
+NOTION_API_BASE=http://127.0.0.1:8790
+NOTION_TOKEN=fake-notion-token
+# JSON: resource key to Notion data source id, for all 16 databases.
+NOTION_DATA_SOURCES=
+# At least 12 characters.
+LOGIN_PASSPHRASE=
+# At least 32 random characters.
+SESSION_SIGNING_KEY=
+
+# Not used yet.
 WHOOP_CLIENT_ID=
 WHOOP_CLIENT_SECRET=
 USDA_API_KEY=
-SESSION_SIGNING_KEY=
 MAKE_SHARED_SECRET=
