@@ -63,6 +63,10 @@ beforeEach(async () => {
     takeLoginAttempt: (address) => logic.takeLoginAttempt(address),
     clearLoginAttempts: (address) => logic.clearLoginAttempts(address),
     createOnce: (key, values, by) => logic.createOnce(notion(), key, values, by),
+    reports: {
+      wasSent: (key) => logic.wasReportSent(key),
+      markSent: (key) => logic.markReportSent(key),
+    },
     whoop: {
       status: () => whoop.status(),
       connectUrl: (redirectUri) => whoop.connectUrl(redirectUri),

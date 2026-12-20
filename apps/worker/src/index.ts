@@ -57,6 +57,14 @@ export class Coordinator extends DurableObject<Env> {
     return pack(() => this.logic.createOnce(this.notion(), key, values, by));
   }
 
+  wasReportSent(key: string) {
+    return this.logic.wasReportSent(key);
+  }
+
+  markReportSent(key: string) {
+    return this.logic.markReportSent(key);
+  }
+
   whoopStatus() {
     return pack(() => this.whoop.status());
   }
@@ -84,6 +92,10 @@ function coordinator(env: Env): CoordinatorCalls {
     takeLoginAttempt: (address) => stub.takeLoginAttempt(address),
     clearLoginAttempts: (address) => stub.clearLoginAttempts(address),
     createOnce: (key, values, by) => unpack(stub.createOnce(key, values, by)),
+    reports: {
+      wasSent: (key) => stub.wasReportSent(key),
+      markSent: (key) => stub.markReportSent(key),
+    },
     whoop: {
       status: () => unpack(stub.whoopStatus()),
       connectUrl: (redirectUri) => unpack(stub.whoopConnectUrl(redirectUri)),

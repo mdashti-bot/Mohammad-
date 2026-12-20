@@ -88,7 +88,17 @@ The code has only run against a stand-in, so check the first days against the WH
    ```
 
 3. On the website, open **Progress > Recovery**, choose **Connect WHOOP**, then **Import 30 days**.
-4. For Make.com, store a random `MAKE_SHARED_SECRET` of at least 32 characters. Then add a scenario that sends a `POST` to `/automation/whoop-sync` with that value in the `X-Automation-Key` header, at 07:00 and 22:00 Asia/Kuwait.
+4. For Make.com, do the first step of "Reports and backups" below. Then add a scenario that sends a `POST` to `/automation/whoop-sync` with that value in the `X-Automation-Key` header, at 07:00 and 22:00 Asia/Kuwait.
+
+## Reports and backups
+
+Make.com runs these on a schedule, in Kuwait time.
+
+1. Store a random `MAKE_SHARED_SECRET` of at least 32 characters in the Worker, and the same value in an HTTP API key connection in Make: header `X-Automation-Key`, allowed origin the Worker's address.
+2. **Reports:** `POST /automation/report` with `{"kind":"weekly"}` or `{"kind":"monthly"}` returns `key`, `send` and `text`. If `send` is true, deliver the text, then `POST /automation/report-sent` with that `key`. Until then the report can be fetched again, so a failed delivery is not lost, and afterwards it is never sent twice.
+3. **Backups:** `POST /automation/backup` lists the parts. Fetch each with `POST /automation/backup-part` and `{"part":"NAME"}`, and save the answer as a file. Together they hold every record in every database. Progress photos, and columns added by hand in Notion, are not included.
+
+There is no automatic restore. The files are JSON, with the same field names as `packages/shared/src/schema.ts`.
 
 ## Later
 

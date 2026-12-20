@@ -101,6 +101,14 @@ Left for a later phase: exercise photos.
 - [ ] Tried with the real Notion
 - [x] Owner's approval
 
-## Phase 10 onwards
+## Phase 10: Reports and backups
+
+- [x] Weekly and monthly reports in Arabic, each sent once
+- [x] Full backups in parts, which fail rather than leave rows out
+- [ ] Make.com scenarios for reports and backups, with a retry and failure alerts
+- [ ] Tried with the real Notion, Telegram and Google Drive
+- [ ] Owner's approval
+
+## Phase 11 onwards
 
 Not defined here. The original brief was cut off partway through Phase 1, so the remaining phases need to be supplied or agreed by the owner.

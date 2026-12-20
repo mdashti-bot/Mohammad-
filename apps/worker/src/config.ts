@@ -19,7 +19,7 @@ export interface Settings {
   WHOOP_API_BASE?: string;
   /** Where to return after connecting WHOOP. */
   WEBSITE_URL?: string;
-  /** Lets Make.com start a sync, and nothing else. */
+  /** Lets Make.com start a sync, fetch reports and make backups. It can read, but not change, records. */
   MAKE_SHARED_SECRET?: string;
   LOGIN_PASSPHRASE?: string;
   SESSION_SIGNING_KEY?: string;

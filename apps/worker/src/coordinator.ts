@@ -8,6 +8,9 @@ const TRIES_IN_TOTAL = 100;
 /** Notion's search can lag behind a new row, so recent creations are remembered this long. */
 const REMEMBER = 10 * 60 * 1000;
 
+/** Only the newest week and month are ever asked for. */
+const REPORTS_KEPT = 20;
+
 export interface Storage {
   get<T>(key: string): Promise<T | undefined>;
   put<T>(key: string, value: T): Promise<void>;
@@ -78,6 +81,17 @@ export class CoordinatorLogic {
       );
       delete attempts[network(address)];
       await this.storage.put('attempts', attempts);
+    });
+  }
+
+  async wasReportSent(key: string): Promise<boolean> {
+    return ((await this.storage.get<string[]>('reports')) ?? []).includes(key);
+  }
+
+  markReportSent(key: string): Promise<void> {
+    return this.exclusive(async () => {
+      const sent = (await this.storage.get<string[]>('reports')) ?? [];
+      if (!sent.includes(key)) await this.storage.put('reports', [...sent, key].slice(-REPORTS_KEPT));
     });
   }
 

@@ -8,6 +8,7 @@ import {
   type WhoopStatus,
   type WhoopSyncResult,
 } from '@fitness/shared';
+import { planBackup, readBackupPart } from './backup.ts';
 import { lookUpBarcode } from './barcode.ts';
 import { issueSession, passphraseMatches, requireSession, sameText } from './auth.ts';
 import { authSecrets, MIN_AUTOMATION_KEY, notionConfig, type Settings } from './config.ts';
@@ -28,6 +29,7 @@ import {
   saveBody,
 } from './progress.ts';
 import { checkIn, readRecovery } from './recovery.ts';
+import { makeReport, reportSent } from './report.ts';
 import { searchUsda } from './usda.ts';
 import { addStarter, lastTimes, readLibrary, startWorkout } from './workouts.ts';
 
@@ -38,6 +40,10 @@ export interface Coordinator {
   clearLoginAttempts(address: string): Promise<void>;
   /** `by` names the identifying field, where it differs from the schema's own. */
   createOnce(key: ResourceKey, values: Values, by?: string): Promise<CreateResult>;
+  reports: {
+    wasSent(key: string): Promise<boolean>;
+    markSent(key: string): Promise<void>;
+  };
   whoop: {
     status(): Promise<WhoopStatus>;
     connectUrl(redirectUri: string): Promise<string>;
@@ -351,6 +357,21 @@ async function requireAutomationKey(request: Request, settings: Settings): Promi
   }
 }
 
+/** What Make.com may ask for. Nothing here changes the owner's records, apart from WHOOP's own. */
+async function automation(
+  request: Request,
+  { coordinator, settings, fetcher }: Context,
+  action: string,
+): Promise<Reply> {
+  if (action === 'whoop-sync') return { data: await coordinator.whoop.sync() };
+  const notion = new Notion(notionConfig(settings), fetcher);
+  if (action === 'report') return { data: await makeReport(notion, coordinator, await readJson(request)) };
+  if (action === 'report-sent') return { data: await reportSent(coordinator, await readJson(request)) };
+  if (action === 'backup') return { data: await planBackup(notion) };
+  if (action === 'backup-part') return { data: await readBackupPart(notion, await readJson(request)) };
+  throw new ApiError(404, 'not_found', 'No such endpoint.');
+}
+
 async function route(request: Request, context: Context): Promise<Reply> {
   const { pathname, searchParams, origin } = new URL(request.url);
 
@@ -372,10 +393,10 @@ async function route(request: Request, context: Context): Promise<Reply> {
     allow(request, 'GET');
     return whoopCallback(context, searchParams);
   }
-  if (pathname === '/automation/whoop-sync') {
-    allow(request, 'POST');
+  if (pathname.startsWith('/automation/')) {
     await requireAutomationKey(request, context.settings);
-    return { data: await context.coordinator.whoop.sync() };
+    allow(request, 'POST');
+    return automation(request, context, pathname.slice('/automation/'.length));
   }
 
   // Everything below needs a session, including unknown paths, which then reveal nothing.

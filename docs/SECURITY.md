@@ -42,7 +42,8 @@ The repository and website are public. Assume everything in either can be read b
 - Access is read-only and limited to recovery, cycles, sleep and workouts.
 - WHOOP's keys stay in the Durable Object. Each renewal cancels the previous key, so only one renewal runs at a time.
 - The address WHOOP returns to needs no session, so it accepts only a one-time code created by the signed-in owner in the last 10 minutes.
-- Make.com has its own key, which can start a WHOOP sync and nothing else.
+- Make.com has its own key. It can start a WHOOP sync, fetch reports and read every record for backups. It cannot change or delete the records, sign in to the website, or see progress photos. In Make it is stored in a connection that only sends it to the Worker.
+- Backups are plain, unencrypted files in the owner's private Google Drive. Reports pass through Telegram.
 
 ## Known risk
 

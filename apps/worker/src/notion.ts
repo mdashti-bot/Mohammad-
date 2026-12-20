@@ -25,6 +25,10 @@ export interface ListOptions {
   where?: Record<string, string>;
   cursor?: string;
   limit?: number;
+  /** Oldest first, for records with a date. */
+  oldest?: boolean;
+  /** Only rows whose date was cleared by hand. */
+  undated?: boolean;
 }
 
 interface NotionFile {
@@ -108,14 +112,15 @@ export class Notion {
 
   async list(key: ResourceKey, options: ListOptions = {}): Promise<Page<Record_>> {
     const resource = resourceOf(key);
-    const { from, to, search, where = {}, cursor, limit = 50 } = options;
+    const { from, to, search, where = {}, cursor, limit = 50, oldest, undated } = options;
     const dateName = resource.dateField && resource.fields[resource.dateField]?.name;
     const filters: object[] = [];
-    if ((from || to) && !dateName) {
+    if ((from || to || undated) && !dateName) {
       throw new ApiError(400, 'bad_request', 'These records cannot be filtered by date.');
     }
     if (from) filters.push({ property: dateName, date: { on_or_after: from } });
     if (to) filters.push({ property: dateName, date: { on_or_before: to } });
+    if (undated) filters.push({ property: dateName, date: { is_empty: true } });
     if (search) {
       const byName = { property: 'Name', title: { contains: search } };
       const arabic = resource.fields.arabicName;
@@ -138,7 +143,7 @@ export class Notion {
         ...(filters.length > 0 && { filter: { and: filters } }),
         sorts: [
           dateName
-            ? { property: dateName, direction: 'descending' }
+            ? { property: dateName, direction: oldest ? 'ascending' : 'descending' }
             : { property: 'Name', direction: 'ascending' },
         ],
       },

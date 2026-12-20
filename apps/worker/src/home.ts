@@ -35,7 +35,7 @@ const AWARD_BATCH = 8;
 const DEFAULT_GOAL = 3;
 
 /** The owner's weekly goal or, until it is chosen, the number of days in the program. */
-async function weeklyGoal(notion: Notion): Promise<{ goal: number; programs: Row<'programs'>[] }> {
+export async function weeklyGoal(notion: Notion): Promise<{ goal: number; programs: Row<'programs'>[] }> {
   const [profile, programs] = await Promise.all([
     notion.list('profile', { limit: 1 }),
     notion.list('programs', { limit: 100 }),

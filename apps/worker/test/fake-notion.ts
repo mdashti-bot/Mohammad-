@@ -134,6 +134,8 @@ export class FakeNotion {
           return value >= wanted;
         case 'on_or_before':
           return value <= wanted;
+        case 'is_empty':
+          return !value;
         default:
           throw new Error(`Unsupported filter ${operator}`);
       }
