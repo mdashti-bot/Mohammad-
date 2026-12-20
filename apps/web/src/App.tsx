@@ -57,6 +57,10 @@ function SignIn({ notice, onDone }: { notice?: FailureCode; onDone: () => void }
   );
 }
 
+/** Set when WHOOP has just sent the browser back here. Read once, then removed from the address. */
+const whoopOutcome = new URLSearchParams(location.search).get('whoop');
+if (whoopOutcome) history.replaceState(null, '', location.pathname);
+
 const screens = ['nutrition', 'workouts', 'progress', 'settings'] as const;
 type Screen = (typeof screens)[number];
 
@@ -69,7 +73,9 @@ type View =
 export function App() {
   const [language, setLanguage] = useState(() => parseLanguage(localStorage.getItem(LANGUAGE_KEY)));
   const [view, setView] = useState<View>({ name: 'loading' });
-  const [screen, setScreen] = useState<Screen>(() => (draftStore.get() ? 'workouts' : 'nutrition'));
+  const [screen, setScreen] = useState<Screen>(() =>
+    whoopOutcome ? 'progress' : draftStore.get() ? 'workouts' : 'nutrition',
+  );
   const t = messages[language];
   const other = language === 'en' ? 'ar' : 'en';
 
@@ -146,7 +152,7 @@ export function App() {
             </nav>
             {screen === 'nutrition' && <NutritionDay onSetTargets={() => setScreen('settings')} />}
             {screen === 'workouts' && <Workouts />}
-            {screen === 'progress' && <Progress />}
+            {screen === 'progress' && <Progress whoop={whoopOutcome} />}
             {screen === 'settings' && <Settings />}
           </>
         )}

@@ -184,7 +184,9 @@ export function fakeUsda(request: Request): Response {
 
 if (import.meta.main) {
   const { createServer } = await import('node:http');
+  const { sampleWhoop } = await import('./fake-whoop.ts');
   const fake = new FakeNotion();
+  const whoop = sampleWhoop();
   createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk as Buffer);
@@ -193,8 +195,12 @@ if (import.meta.main) {
       headers: req.headers as Record<string, string>,
       body: chunks.length > 0 ? Buffer.concat(chunks) : undefined,
     });
-    const response = req.url?.startsWith('/fdc/') ? fakeUsda(request) : await fake.fetch(request);
-    res.writeHead(response.status);
+    const response = req.url?.startsWith('/fdc/')
+      ? fakeUsda(request)
+      : /^\/(oauth|developer)\//.test(req.url ?? '')
+        ? await whoop.fetch(request)
+        : await fake.fetch(request);
+    res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   }).listen(8790, '127.0.0.1', () => console.log('Stand-in Notion on http://127.0.0.1:8790'));
 }

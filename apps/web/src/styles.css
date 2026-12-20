@@ -240,7 +240,8 @@ textarea {
   gap: 8px;
 }
 
-.tabs [aria-pressed='true'] {
+.tabs [aria-pressed='true'],
+.buttons [aria-pressed='true'] {
   border-color: var(--accent);
   font-weight: 600;
 }

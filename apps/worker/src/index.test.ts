@@ -30,6 +30,7 @@ function context(): Context {
     settings,
     fetcher: notion.fetch as typeof fetch,
     coordinator: {
+      whoop: undefined as never,
       takeLoginAttempt: (address) => logic.takeLoginAttempt(address),
       clearLoginAttempts: (address) => logic.clearLoginAttempts(address),
       createOnce: (key, values) =>

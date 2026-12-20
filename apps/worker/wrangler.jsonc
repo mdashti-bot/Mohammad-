@@ -11,6 +11,7 @@
   "vars": {
     // Comma-separated origins allowed to call the Worker from a browser.
     // Secrets never go in this file: use `wrangler secret put` (see docs/SETUP.md).
-    "ALLOWED_ORIGINS": "http://localhost:5173,https://mdashti-bot.github.io"
+    "ALLOWED_ORIGINS": "http://localhost:5173,https://mdashti-bot.github.io",
+    "WEBSITE_URL": "https://mdashti-bot.github.io/Mohammad-/"
   }
 }

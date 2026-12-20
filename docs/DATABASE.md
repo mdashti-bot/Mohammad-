@@ -59,6 +59,9 @@ The Worker's copy of these databases is `packages/shared/src/schema.ts`. Change 
 10. **Body Measurements has one row per date.** Saving again on a date adds to that row.
 11. **Weeks run Monday to Sunday.**
 
+12. **A night belongs to the day it ends on.** WHOOP's strain for the cycle that begins with that night goes to the same day.
+13. **Hand-entered sleep stays in Daily Activity.** WHOOP's sleep goes to Sleep Records and is shown instead when both exist. A sync never changes the owner's check-in.
+
 ## Workout summaries
 
 Finishing a workout writes its totals per exercise to `Summary` in Workout Sessions, as JSON. Charts read these instead of every set, which keeps a year of training to a few requests. A finished workout without a summary gets one the next time the progress page opens. After editing sets by hand in Notion, clear that workout's `Summary` to have it worked out again.

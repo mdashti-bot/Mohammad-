@@ -1,5 +1,6 @@
 export * from './nutrition.ts';
 export * from './progress.ts';
+export * from './recovery.ts';
 export * from './schema.ts';
 export * from './workout.ts';
 
@@ -17,6 +18,9 @@ export type ApiErrorCode =
   | 'notion_unavailable'
   | 'usda_not_configured'
   | 'usda_unavailable'
+  | 'whoop_not_configured'
+  | 'whoop_not_connected'
+  | 'whoop_unavailable'
   | 'internal_error';
 
 export type ApiResponse<T> =

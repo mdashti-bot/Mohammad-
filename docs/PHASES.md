@@ -68,8 +68,18 @@ Left for a later phase: exercise photos.
 - [x] Comparisons by week, month, and 3, 6 and 12 months
 - [x] Tested in English and Arabic, on desktop and phone sizes
 - [x] Photos tested with the real Notion
+- [x] Owner's approval
+
+## Phase 7: Recovery and WHOOP
+
+- [x] Daily check-in: sleep, soreness, fatigue, energy and rest days
+- [x] Recovery trends, with WHOOP's measurements beside them when there are any
+- [x] WHOOP connection, sync and 30-day import, following its published API
+- [x] Tested against a stand-in for WHOOP, in English and Arabic
+- [ ] WHOOP connected (the owner does not have one yet; see SETUP.md)
+- [ ] Synced twice a day by Make.com (only useful once WHOOP is connected)
 - [ ] Owner's approval
 
-## Phase 7 onwards
+## Phase 8 onwards
 
 Not defined here. The original brief was cut off partway through Phase 1, so the remaining phases need to be supplied or agreed by the owner.

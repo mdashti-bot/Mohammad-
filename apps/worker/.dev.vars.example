@@ -15,7 +15,11 @@ SESSION_SIGNING_KEY=
 USDA_API_KEY=fake-usda-key
 USDA_API_BASE=http://127.0.0.1:8790
 
-# Not used yet.
-WHOOP_CLIENT_ID=
-WHOOP_CLIENT_SECRET=
+# These use the stand-in, which approves every connection.
+WHOOP_CLIENT_ID=fake-whoop-id
+WHOOP_CLIENT_SECRET=fake-whoop-secret
+WHOOP_API_BASE=http://127.0.0.1:8790
+WEBSITE_URL=http://localhost:5173/
+
+# At least 32 random characters. Lets Make.com start a WHOOP sync.
 MAKE_SHARED_SECRET=

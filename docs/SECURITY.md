@@ -36,11 +36,17 @@ The repository and website are public. Assume everything in either can be read b
 
 - Progress photos are redrawn on the device before upload, which removes hidden details such as location. Notion stores them, and the Worker passes them only to a signed-in session, without caching.
 
+## WHOOP and automation
+
+- Access is read-only and limited to recovery, cycles, sleep and workouts.
+- WHOOP's keys stay in the Durable Object. Each renewal cancels the previous key, so only one renewal runs at a time.
+- The address WHOOP returns to needs no session, so it accepts only a one-time code created by the signed-in owner in the last 10 minutes.
+- Make.com has its own key, which can start a WHOOP sync and nothing else.
+
 ## Known risk
 
 The session is kept in the browser's local storage, which every site under the same `github.io` account shares. Another project published from this account could read it, so publish only code you trust there, or give this website its own domain. The built page's content security policy blocks scripts from other sites.
 
 ## Rules for later phases
 
-- Make.com calls use their own shared secret, never a session.
 - Logs never contain health values.

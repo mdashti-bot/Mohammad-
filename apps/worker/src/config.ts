@@ -11,12 +11,21 @@ export interface Settings {
   USDA_API_KEY?: string;
   /** Only for local tests against a stand-in. Leave unset in production. */
   USDA_API_BASE?: string;
+  WHOOP_CLIENT_ID?: string;
+  WHOOP_CLIENT_SECRET?: string;
+  /** Only for local tests against a stand-in. Leave unset in production. */
+  WHOOP_API_BASE?: string;
+  /** Where to return after connecting WHOOP. */
+  WEBSITE_URL?: string;
+  /** Lets Make.com start a sync, and nothing else. */
+  MAKE_SHARED_SECRET?: string;
   LOGIN_PASSPHRASE?: string;
   SESSION_SIGNING_KEY?: string;
 }
 
 export const MIN_PASSPHRASE = 12;
 export const MIN_SIGNING_KEY = 32;
+export const MIN_AUTOMATION_KEY = 32;
 
 const missing = (what: string) => {
   // The log names the setting; the visitor only learns that setup is unfinished.

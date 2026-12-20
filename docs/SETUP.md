@@ -72,6 +72,24 @@ If the website's address does not start with an origin listed in `ALLOWED_ORIGIN
 
 Sign in on the website. **Notion connection: Ready** means all 16 databases match what the Worker expects. Otherwise it lists what to fix.
 
+## When the owner has a WHOOP
+
+The code has only run against a stand-in, so check the first days against the WHOOP app.
+
+1. In the [WHOOP developer dashboard](https://developer-dashboard.whoop.com), create an app. Set its redirect URL to the Worker address followed by `/whoop/callback`, and choose the scopes for recovery, cycles, sleep and workouts, plus offline access.
+2. Store its two keys:
+
+   ```powershell
+   npm.cmd run worker:secret -- WHOOP_CLIENT_ID
+   ```
+
+   ```powershell
+   npm.cmd run worker:secret -- WHOOP_CLIENT_SECRET
+   ```
+
+3. On the website, open **Progress > Recovery**, choose **Connect WHOOP**, then **Import 30 days**.
+4. For Make.com, store a random `MAKE_SHARED_SECRET` of at least 32 characters. Then add a scenario that sends a `POST` to `/automation/whoop-sync` with that value in the `X-Automation-Key` header, at 07:00 and 22:00 Asia/Kuwait.
+
 ## Later
 
 - **Updating:** when the Worker and website both change, publish the Worker first with `npm.cmd run worker:deploy`, then push to `main`.

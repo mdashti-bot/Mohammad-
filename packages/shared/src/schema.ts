@@ -329,6 +329,8 @@ export const resources = {
       date: required(date('Date')),
       goal: relation('Nutrition Goal'),
       waterMl: num('Water (ml)'),
+      sleepHours: num('Sleep Hours', 0, 24),
+      sleepQuality: num('Sleep Quality', 1, 5),
       restDay: check('Rest Day'),
       soreness: num('Soreness', 1, 5),
       fatigue: num('Fatigue', 1, 5),

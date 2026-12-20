@@ -35,9 +35,13 @@ const sessionKey = (s: Secrets) => hmacKey(`session\0${s.signingKey}\0${s.passph
 
 /** Compares keyed hashes, so timing reveals nothing about the passphrase. */
 export async function passphraseMatches(candidate: string, secrets: Secrets): Promise<boolean> {
-  const key = await hmacKey(`login\0${secrets.signingKey}`);
-  const expected = await crypto.subtle.sign('HMAC', key, encoder.encode(secrets.passphrase));
-  return crypto.subtle.verify('HMAC', key, expected, encoder.encode(candidate));
+  return sameText(candidate, secrets.passphrase, `login\0${secrets.signingKey}`);
+}
+
+export async function sameText(candidate: string, expected: string, secret: string): Promise<boolean> {
+  const key = await hmacKey(secret);
+  const signed = await crypto.subtle.sign('HMAC', key, encoder.encode(expected));
+  return crypto.subtle.verify('HMAC', key, signed, encoder.encode(candidate));
 }
 
 export async function issueSession(

@@ -5,9 +5,11 @@ import {
   type Health,
   type ResourceKey,
   type Values,
+  type WhoopStatus,
+  type WhoopSyncResult,
 } from '@fitness/shared';
-import { issueSession, passphraseMatches, requireSession } from './auth.ts';
-import { authSecrets, notionConfig, type Settings } from './config.ts';
+import { issueSession, passphraseMatches, requireSession, sameText } from './auth.ts';
+import { authSecrets, MIN_AUTOMATION_KEY, notionConfig, type Settings } from './config.ts';
 import { isDate, isId, parseValues } from './convert.ts';
 import type { CreateResult } from './coordinator.ts';
 import { ApiError } from './errors.ts';
@@ -22,6 +24,7 @@ import {
   removePhoto,
   saveBody,
 } from './progress.ts';
+import { checkIn, readRecovery } from './recovery.ts';
 import { searchUsda } from './usda.ts';
 import { addStarter, lastTimes, readLibrary, startWorkout } from './workouts.ts';
 
@@ -32,6 +35,14 @@ export interface Coordinator {
   clearLoginAttempts(address: string): Promise<void>;
   /** `by` names the identifying field, where it differs from the schema's own. */
   createOnce(key: ResourceKey, values: Values, by?: string): Promise<CreateResult>;
+  whoop: {
+    status(): Promise<WhoopStatus>;
+    connectUrl(redirectUri: string): Promise<string>;
+    finishConnecting(code: string, state: string): Promise<void>;
+    /** Copies a few days, ending with `last` or today. */
+    sync(last?: string): Promise<WhoopSyncResult>;
+    disconnect(): Promise<void>;
+  };
 }
 
 export interface Context {
@@ -271,8 +282,62 @@ async function bodyRoutes(
   throw new ApiError(404, 'not_found', 'No such endpoint.');
 }
 
+async function whoop(
+  request: Request,
+  { coordinator }: Context,
+  action: string,
+  origin: string,
+): Promise<Reply> {
+  if (action === 'status') {
+    allow(request, 'GET');
+    return { data: await coordinator.whoop.status() };
+  }
+  if (action === 'connect') {
+    allow(request, 'POST');
+    return { data: { url: await coordinator.whoop.connectUrl(`${origin}/whoop/callback`) } };
+  }
+  if (action === 'sync') {
+    allow(request, 'POST');
+    const last = ((await readJson(request)) as { last?: unknown } | null)?.last;
+    if (last !== undefined && !isDate(last)) throw new ApiError(400, 'bad_request', 'Dates must be YYYY-MM-DD.');
+    return { data: await coordinator.whoop.sync(last) };
+  }
+  if (action === 'disconnect') {
+    allow(request, 'POST');
+    await coordinator.whoop.disconnect();
+    return { data: {} };
+  }
+  throw new ApiError(404, 'not_found', 'No such endpoint.');
+}
+
+/**
+ * WHOOP sends the browser here after the owner answers. There is no session to check, so the
+ * one-time code from `connectUrl` proves that the owner started it.
+ */
+async function whoopCallback({ coordinator, settings }: Context, params: URLSearchParams): Promise<Reply> {
+  let outcome = 'connected';
+  try {
+    await coordinator.whoop.finishConnecting(params.get('code') ?? '', params.get('state') ?? '');
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    outcome = 'failed';
+  }
+  if (!settings.WEBSITE_URL) return { data: { whoop: outcome } };
+  const back = new URL(settings.WEBSITE_URL);
+  back.searchParams.set('whoop', outcome);
+  return { file: new Response(null, { status: 302, headers: { Location: back.href } }) };
+}
+
+async function requireAutomationKey(request: Request, settings: Settings): Promise<void> {
+  const expected = settings.MAKE_SHARED_SECRET ?? '';
+  const given = request.headers.get('X-Automation-Key') ?? '';
+  if (expected.length < MIN_AUTOMATION_KEY || !(await sameText(given, expected, 'automation'))) {
+    throw new ApiError(401, 'unauthorized', 'The automation key is not right.');
+  }
+}
+
 async function route(request: Request, context: Context): Promise<Reply> {
-  const { pathname, searchParams } = new URL(request.url);
+  const { pathname, searchParams, origin } = new URL(request.url);
 
   if (pathname === '/health') {
     allow(request, 'GET');
@@ -286,6 +351,16 @@ async function route(request: Request, context: Context): Promise<Reply> {
   if (pathname === '/login') {
     allow(request, 'POST');
     return login(request, context);
+  }
+
+  if (pathname === '/whoop/callback') {
+    allow(request, 'GET');
+    return whoopCallback(context, searchParams);
+  }
+  if (pathname === '/automation/whoop-sync') {
+    allow(request, 'POST');
+    await requireAutomationKey(request, context.settings);
+    return { data: await context.coordinator.whoop.sync() };
   }
 
   // Everything below needs a session, including unknown paths, which then reveal nothing.
@@ -307,6 +382,13 @@ async function route(request: Request, context: Context): Promise<Reply> {
   if (area === 'nutrition' && id === undefined) return nutrition(request, context, key, searchParams);
   if (area === 'progress' && id === undefined) return progress(request, context, key);
   if (area === 'body' && id === undefined) return bodyRoutes(request, context, key, searchParams);
+  if (area === 'whoop' && id === undefined) return whoop(request, context, key, origin);
+  if (pathname === '/recovery') {
+    allow(request, 'GET', 'POST');
+    const notion = new Notion(notionConfig(context.settings), context.fetcher);
+    if (request.method === 'GET') return { data: await readRecovery(notion) };
+    return { data: await checkIn(notion, context.coordinator, await readJson(request)) };
+  }
   if (area === 'workouts' && id === undefined) return workouts(request, context, key, searchParams);
   throw new ApiError(404, 'not_found', 'No such endpoint.');
 }
