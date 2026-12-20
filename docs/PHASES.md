@@ -99,7 +99,7 @@ Left for a later phase: exercise photos.
 - [x] Weekly workout goal in Settings
 - [x] Tested in English and Arabic, on desktop and phone sizes
 - [ ] Tried with the real Notion
-- [ ] Owner's approval
+- [x] Owner's approval
 
 ## Phase 10 onwards
 
