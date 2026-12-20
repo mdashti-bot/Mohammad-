@@ -6,6 +6,8 @@ import {
   todayInKuwait,
   type DaySummary,
   type Ingredient,
+  type Macros,
+  type MaybeMacros,
   type Meal,
   type Row,
   type Unit,
@@ -54,10 +56,16 @@ function DatePicker({ date, onChange }: { date: string; onChange: (date: string)
   );
 }
 
-function Summary({ day, onSetTargets }: { day: DaySummary; onSetTargets: () => void }) {
+export function Summary({
+  eaten,
+  target: goal,
+  onSetTargets,
+}: {
+  eaten: Macros;
+  target: MaybeMacros | null;
+  onSetTargets: () => void;
+}) {
   const { t, number } = useApp();
-  const eaten = sumMacros(day.entries);
-  const { goal } = day;
   const target = goal?.calories ?? 0;
   if (!goal) {
     return (
@@ -107,31 +115,41 @@ function Summary({ day, onSetTargets }: { day: DaySummary; onSetTargets: () => v
   );
 }
 
-function Water({ day, onChange }: { day: DaySummary; onChange: (waterMl: number) => void }) {
+export function Water({
+  date,
+  waterMl: drunk,
+  target: goal,
+  onChange,
+}: {
+  date: string;
+  waterMl: number;
+  target: number | null;
+  onChange: (waterMl: number) => void;
+}) {
   const { t, number } = useApp();
   const { busy, error, run } = useTask();
-  const target = day.goal?.waterMl ?? 0;
+  const target = goal ?? 0;
   const change = (amount: number) =>
     void run(async () => {
-      const waterMl = Math.max(0, day.waterMl + amount);
-      onChange((await api<{ waterMl: number }>('/nutrition/water', 'POST', { date: day.date, waterMl })).waterMl);
+      const waterMl = Math.max(0, drunk + amount);
+      onChange((await api<{ waterMl: number }>('/nutrition/water', 'POST', { date, waterMl })).waterMl);
     });
   return (
     <section className="card">
       <div className="row">
         <h2>{t.water}</h2>
         <p className="figure">
-          {number(day.waterMl)}
+          {number(drunk)}
           {target > 0 && ` ${t.ofTarget} ${number(target)}`} {t.ml}
         </p>
       </div>
-      {target > 0 && <Meter label={t.water} value={day.waterMl} target={target} kind="water" />}
+      {target > 0 && <Meter label={t.water} value={drunk} target={target} kind="water" />}
       <div className="buttons">
         {[-250, 250, 500].map((amount) => (
           <button
             key={amount}
             type="button"
-            disabled={busy || (amount < 0 && day.waterMl === 0)}
+            disabled={busy || (amount < 0 && drunk === 0)}
             onClick={() => change(amount)}
           >
             <bdi dir="ltr">
@@ -260,9 +278,11 @@ export function NutritionDay({ onSetTargets }: { onSetTargets: () => void }) {
       {day && (
         <div className="columns">
           <div className="stack">
-            <Summary day={day} onSetTargets={onSetTargets} />
+            <Summary eaten={sumMacros(day.entries)} target={day.goal} onSetTargets={onSetTargets} />
             <Water
-              day={day}
+              date={day.date}
+              waterMl={day.waterMl}
+              target={day.goal?.waterMl ?? null}
               onChange={(waterMl) => update(day.date, (shown) => ({ ...shown, waterMl }))}
             />
           </div>

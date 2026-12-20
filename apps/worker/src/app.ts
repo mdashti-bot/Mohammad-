@@ -14,6 +14,7 @@ import { authSecrets, MIN_AUTOMATION_KEY, notionConfig, type Settings } from './
 import { isDate, isId, parseValues } from './convert.ts';
 import type { CreateResult } from './coordinator.ts';
 import { ApiError } from './errors.ts';
+import { checkAwards, readDashboard, readWeeklyGoal, setWeeklyGoal } from './home.ts';
 import { readReport, saveDish } from './meals.ts';
 import { Notion, type ListOptions } from './notion.ts';
 import { logFood, readDay, setGoal, setWater } from './nutrition.ts';
@@ -397,6 +398,21 @@ async function route(request: Request, context: Context): Promise<Reply> {
   if (area === 'progress' && id === undefined) return progress(request, context, key);
   if (area === 'body' && id === undefined) return bodyRoutes(request, context, key, searchParams);
   if (area === 'whoop' && id === undefined) return whoop(request, context, key, origin);
+  if (pathname === '/dashboard') {
+    allow(request, 'GET');
+    return { data: await readDashboard(new Notion(notionConfig(context.settings), context.fetcher)) };
+  }
+  if (pathname === '/awards/check') {
+    allow(request, 'POST');
+    const notion = new Notion(notionConfig(context.settings), context.fetcher);
+    return { data: await checkAwards(notion, context.coordinator) };
+  }
+  if (pathname === '/goals/weekly') {
+    allow(request, 'GET', 'POST');
+    const notion = new Notion(notionConfig(context.settings), context.fetcher);
+    if (request.method === 'GET') return { data: await readWeeklyGoal(notion) };
+    return { data: await setWeeklyGoal(notion, await readJson(request)) };
+  }
   if (pathname === '/recovery') {
     allow(request, 'GET', 'POST');
     const notion = new Notion(notionConfig(context.settings), context.fetcher);

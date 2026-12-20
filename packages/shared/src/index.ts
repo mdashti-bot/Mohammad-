@@ -1,3 +1,4 @@
+export * from './awards.ts';
 export * from './meals.ts';
 export * from './nutrition.ts';
 export * from './progress.ts';

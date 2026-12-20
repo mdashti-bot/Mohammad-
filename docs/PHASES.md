@@ -89,8 +89,18 @@ Left for a later phase: exercise photos.
 - [x] Weekly and monthly nutrition reports
 - [x] Tested in English and Arabic, on desktop and phone sizes, with a drawn barcode
 - [ ] Scanner tried with a real camera
+- [x] Owner's approval
+
+## Phase 9: Home screen and awards
+
+- [x] Home screen: calories, macros, water, today's workout, the week, weight and recovery
+- [x] Awards: personal records, workout and food streaks, protein, weekly goals and busy months
+- [x] Each award saved in Notion once
+- [x] Weekly workout goal in Settings
+- [x] Tested in English and Arabic, on desktop and phone sizes
+- [ ] Tried with the real Notion
 - [ ] Owner's approval
 
-## Phase 9 onwards
+## Phase 10 onwards
 
 Not defined here. The original brief was cut off partway through Phase 1, so the remaining phases need to be supplied or agreed by the owner.

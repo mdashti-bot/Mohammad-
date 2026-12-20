@@ -64,6 +64,7 @@ The Worker's copy of these databases is `packages/shared/src/schema.ts`. Change 
 
 14. **Saved meals and recipes store their totals.** They are worked out when saved, so after correcting a food, open the meal and save it again. What was already logged never changes.
 15. **Barcodes are saved with 13 digits** (or 8 for short ones). Lookups also match codes saved without their leading zero.
+16. **Awards are worked out from the records, then saved once.** Each has a fixed Entry ID, such as `week:2026-12-14`, so checking again never repeats one. The app checks once a day on each device, after a workout, and when the awards page opens. Workouts count for two years back, food for 62 days. Awards already saved stay, even if the records or the weekly goal change later. A deleted award returns if it is still earned.
 
 ## Workout summaries
 

@@ -1,4 +1,5 @@
 import type { FailureCode } from './api.ts';
+import { homeAr, homeEn } from './home/messages.ts';
 import { mealsAr, mealsEn } from './nutrition/messages.ts';
 import { progressAr, progressEn } from './progress/messages.ts';
 import { workoutAr, workoutEn } from './workouts/messages.ts';
@@ -7,6 +8,7 @@ const en = {
   ...workoutEn,
   ...progressEn,
   ...mealsEn,
+  ...homeEn,
   title: 'Fitness System',
   signInIntro: 'Sign in to see your data.',
   passphrase: 'Passphrase',
@@ -123,6 +125,7 @@ const ar: Messages = {
   ...workoutAr,
   ...progressAr,
   ...mealsAr,
+  ...homeAr,
   title: 'نظام اللياقة',
   signInIntro: 'سجّل الدخول لعرض بياناتك.',
   passphrase: 'عبارة المرور',

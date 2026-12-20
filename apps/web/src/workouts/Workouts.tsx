@@ -10,6 +10,7 @@ import {
 } from '@fitness/shared';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { api } from '../api.ts';
+import { awardsChecked } from '../home/checked.ts';
 import { Dialog, ErrorMessage, useApp, useTask } from '../ui.tsx';
 import { ActiveWorkout } from './ActiveWorkout.tsx';
 import { draftFrom, draftStore, LIBRARY_KEY } from './draft.ts';
@@ -324,7 +325,10 @@ export function Workouts() {
         draft={draft}
         library={library}
         changeLibrary={changeLibrary}
-        onDone={() => changeLibrary((l) => ({ ...l, active: null }))}
+        onDone={() => {
+          awardsChecked.forget();
+          changeLibrary((l) => ({ ...l, active: null }));
+        }}
       />
     );
   }

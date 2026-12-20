@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { resumeSession, signIn, signOut, type FailureCode } from './api.ts';
 import { directionOf, errorText, messages, parseLanguage } from './i18n.ts';
+import { awardsChecked } from './home/checked.ts';
+import { Home, type OpenScreen } from './home/Home.tsx';
 import { Nutrition } from './nutrition/Nutrition.tsx';
-import { Progress } from './progress/Progress.tsx';
+import { Progress, type ProgressTab } from './progress/Progress.tsx';
 import { Settings } from './Settings.tsx';
 import { AppContext, ErrorMessage, failureCode, useApp } from './ui.tsx';
 import { draftStore, forgetWorkout } from './workouts/draft.ts';
@@ -61,8 +63,8 @@ function SignIn({ notice, onDone }: { notice?: FailureCode; onDone: () => void }
 const whoopOutcome = new URLSearchParams(location.search).get('whoop');
 if (whoopOutcome) history.replaceState(null, '', location.pathname);
 
-const screens = ['nutrition', 'workouts', 'progress', 'settings'] as const;
-type Screen = (typeof screens)[number];
+const screens = ['home', 'nutrition', 'workouts', 'progress'] as const;
+type Screen = (typeof screens)[number] | 'settings';
 
 type View =
   | { name: 'loading' }
@@ -74,8 +76,14 @@ export function App() {
   const [language, setLanguage] = useState(() => parseLanguage(localStorage.getItem(LANGUAGE_KEY)));
   const [view, setView] = useState<View>({ name: 'loading' });
   const [screen, setScreen] = useState<Screen>(() =>
-    whoopOutcome ? 'progress' : draftStore.get() ? 'workouts' : 'nutrition',
+    whoopOutcome ? 'progress' : draftStore.get() ? 'workouts' : 'home',
   );
+  const [progressTab, setProgressTab] = useState<ProgressTab>(whoopOutcome ? 'recovery' : 'body');
+  const open: OpenScreen = (next, tab) => {
+    if (tab) setProgressTab(tab);
+    setScreen(next);
+    scrollTo(0, 0);
+  };
   const t = messages[language];
   const other = language === 'en' ? 'ar' : 'en';
 
@@ -116,13 +124,14 @@ export function App() {
             {view.name === 'home' && (
               <button
                 type="button"
-                onClick={() => {
-                  signOut();
-                  forgetWorkout();
-                  setView({ name: 'signIn' });
-                }}
+                aria-label={t.settings}
+                title={t.settings}
+                aria-current={screen === 'settings' ? 'page' : undefined}
+                onClick={() => open('settings')}
               >
-                {t.signOut}
+                <span className="gear" aria-hidden="true">
+                  ⚙
+                </span>
               </button>
             )}
           </div>
@@ -144,16 +153,27 @@ export function App() {
                   key={name}
                   type="button"
                   aria-current={screen === name ? 'page' : undefined}
-                  onClick={() => setScreen(name)}
+                  onClick={() => open(name, name === 'progress' ? 'body' : undefined)}
                 >
                   {t[name]}
                 </button>
               ))}
             </nav>
-            {screen === 'nutrition' && <Nutrition onSetTargets={() => setScreen('settings')} />}
+            {screen === 'home' && <Home open={open} />}
+            {screen === 'nutrition' && <Nutrition onSetTargets={() => open('settings')} />}
             {screen === 'workouts' && <Workouts />}
-            {screen === 'progress' && <Progress whoop={whoopOutcome} />}
-            {screen === 'settings' && <Settings />}
+            {screen === 'progress' && <Progress key={progressTab} whoop={whoopOutcome} start={progressTab} />}
+            {screen === 'settings' && (
+              <Settings
+                onSignOut={() => {
+                  signOut();
+                  forgetWorkout();
+                  awardsChecked.forget();
+                  setScreen('home');
+                  setView({ name: 'signIn' });
+                }}
+              />
+            )}
           </>
         )}
       </main>

@@ -1,6 +1,6 @@
 # Fitness System
 
-A personal system for nutrition, training, body measurements and WHOOP data. Currently at Phase 8: saved meals, recipes, barcodes and nutrition reports.
+A personal system for nutrition, training, body measurements and WHOOP data. Currently at Phase 9: the home screen and awards.
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database design](docs/DATABASE.md)

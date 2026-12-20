@@ -86,7 +86,47 @@ function TargetsForm({ goal }: { goal: Row<'goals'> | null }) {
   );
 }
 
-export function Settings() {
+function WeeklyGoal() {
+  const { t, number } = useApp();
+  const { busy, error, run } = useTask();
+  const [goal, setGoal] = useState<number>();
+  const [saved, setSaved] = useState(false);
+  const load = () => void run(async () => setGoal((await api<{ goal: number }>('/goals/weekly')).goal));
+  useEffect(load, []);
+  return (
+    <section className="card">
+      <h2>{t.weeklyGoal}</h2>
+      <p className="muted">{t.weeklyGoalNote}</p>
+      <div className="buttons" role="group" aria-label={`${t.weeklyGoal} (${t.daysAWeek})`}>
+        {[1, 2, 3, 4, 5, 6, 7].map((days) => (
+          <button
+            key={days}
+            type="button"
+            className="narrow-button"
+            aria-pressed={goal === days}
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                setSaved(false);
+                await api('/goals/weekly', 'POST', { weeklyWorkoutGoal: days });
+                setGoal(days);
+                setSaved(true);
+              })
+            }
+          >
+            {number(days)}
+          </button>
+        ))}
+      </div>
+      <ErrorMessage code={error} onRetry={goal === undefined ? load : undefined} />
+      <p className="good" role="status">
+        {saved && t.saved}
+      </p>
+    </section>
+  );
+}
+
+export function Settings({ onSignOut }: { onSignOut: () => void }) {
   const { t } = useApp();
   const targets = useTask();
   const connection = useTask();
@@ -105,6 +145,7 @@ export function Settings() {
         <ErrorMessage code={targets.error} onRetry={load} />
         {day ? <TargetsForm goal={day.goal} /> : !targets.error && <p role="status">{t.loading}</p>}
       </section>
+      <WeeklyGoal />
       <section className="card">
         <div className="row">
           <h2>{t.database}</h2>
@@ -128,6 +169,11 @@ export function Settings() {
           </ul>
         )}
       </section>
+      <div>
+        <button type="button" onClick={onSignOut}>
+          {t.signOut}
+        </button>
+      </div>
     </>
   );
 }

@@ -237,9 +237,11 @@ textarea {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
+.actions [aria-current],
 .tabs [aria-pressed='true'],
 .buttons [aria-pressed='true'] {
   border-color: var(--accent);
@@ -410,6 +412,96 @@ section > h3 {
   font-size: 1.25rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* Home and awards */
+
+.gear {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.headline {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  align-items: stretch;
+  gap: 14px;
+}
+
+.pair .card {
+  align-content: start;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.week li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.week [aria-current] {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.day-mark {
+  display: grid;
+  place-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+
+.week [aria-current] .day-mark {
+  border-color: var(--text);
+}
+
+.week [data-done] .day-mark {
+  border-color: var(--protein);
+  background: var(--protein);
+  color: #04140d;
+  font-weight: 700;
+}
+
+.award {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.award-symbol {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 1.375rem;
+}
+
+.celebrate {
+  border-color: var(--good);
+}
+
+.narrow-button {
+  padding-inline: 0;
 }
 
 /* Meals and barcodes */
