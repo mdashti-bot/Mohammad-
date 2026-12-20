@@ -107,7 +107,7 @@ Left for a later phase: exercise photos.
 - [x] Full backups in parts, which fail rather than leave rows out
 - [x] Make.com scenarios for reports and backups, with a retry and failure alerts
 - [x] Tried with the real Notion, Telegram and Google Drive
-- [ ] Owner's approval
+- [x] Owner's approval
 
 ## Phase 11 onwards
 
