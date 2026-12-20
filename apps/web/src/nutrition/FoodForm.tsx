@@ -22,18 +22,21 @@ export function FoodForm({
   food,
   candidate,
   initialName = '',
+  barcode,
   onSaved,
 }: {
   food?: Food;
   candidate?: FoodCandidate;
   initialName?: string;
+  /** Saved with the food, so that scanning finds it next time. */
+  barcode?: string;
   onSaved: (food: Food) => void;
 }) {
   const { t } = useApp();
   const { busy, error, run } = useTask();
   const start = food ?? candidate;
   const [name, setName] = useState(start?.name ?? initialName);
-  const [arabicName, setArabicName] = useState(food?.arabicName ?? '');
+  const [arabicName, setArabicName] = useState(start?.arabicName ?? '');
   const [brand, setBrand] = useState(start?.brand ?? '');
   const [basis, setBasis] = useState<Basis>((start?.basis as Basis | null | undefined) ?? 'per 100 g');
   const [preparation, setPreparation] = useState<Preparation>(
@@ -67,9 +70,9 @@ export function FoodForm({
         ? await api<Food>(`/data/foods/${food.id}`, 'PATCH', values)
         : await api<Food>('/data/foods', 'POST', {
             ...values,
-            source: candidate ? 'USDA' : 'Product label',
+            source: candidate?.source ?? 'Product label',
             sourceId: candidate?.sourceId ?? null,
-            barcode: candidate?.barcode ?? null,
+            barcode: candidate?.barcode ?? barcode ?? null,
           });
       onSaved(saved);
     });
@@ -89,7 +92,8 @@ export function FoodForm({
 
   return (
     <form className="stack" onSubmit={submit} noValidate>
-      {candidate && <p className="muted">{t.missingValues}</p>}
+      {candidate && <p className="muted">{barcode ? t.checkLabel : t.missingValues}</p>}
+      {barcode && !candidate && <p className="muted">{t.notFoundBarcode}</p>}
       {food && <p className="muted">{t.editFoodNote}</p>}
       <Field label={t.foodName} value={name} onChange={setName} error={showErrors ? nameError : undefined} />
       <Field label={t.foodArabicName} value={arabicName} onChange={setArabicName} optional />

@@ -30,7 +30,8 @@ The repository and website are public. Assume everything in either can be read b
 - Visitors see a safe message and a request id. Logs hold the path, status and timing, never searches, values or tokens.
 - A create that fails without a clear answer is not repeated automatically. Sending the same `entryId` again is safe.
 
-- USDA receives only the food words typed in the search box, sent by the Worker.
+- USDA receives only the food words typed in the search box, or a product barcode, sent by the Worker. Open Food Facts receives only product barcodes.
+- The camera picture is read on the device and never sent anywhere. The barcode reader comes from this website, not from another company's server.
 
 - A workout in progress, and the exercise list, are also kept in the browser so logging works without a connection. Finishing the workout or signing out clears it, except for sets that have not reached Notion yet.
 

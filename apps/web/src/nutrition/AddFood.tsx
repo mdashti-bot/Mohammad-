@@ -3,236 +3,31 @@ import {
   basisUnit,
   MACROS,
   macrosFor,
+  mealPortion,
   MEALS,
+  recipePortion,
   type FoodCandidate,
-  type Macros,
   type Meal,
-  type Page,
   type Row,
   type Unit,
 } from '@fitness/shared';
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, type FailureCode } from '../api.ts';
+import { api } from '../api.ts';
 import { asText, readNumbers } from '../form.ts';
-import { Choice, Dialog, ErrorMessage, failureCode, Field, useApp, useTask } from '../ui.tsx';
+import { Choice, Dialog, ErrorMessage, Field, useApp, useTask } from '../ui.tsx';
+import { loadDishes, type DishLists } from './Dishes.tsx';
 import { FoodForm } from './FoodForm.tsx';
+import { FoodPicker, isSaved, saveCandidate, useFoodName, type Food } from './FoodPicker.tsx';
 
-type Food = Row<'foods'>;
 type Entry = Row<'foodLog'>;
+type Dish = Row<'savedMeals'> | Row<'recipes'>;
 type Step =
-  | { name: 'search' }
+  | { name: 'pick' }
   | { name: 'amount'; food: Food | FoodCandidate }
-  | { name: 'form'; food?: Food; candidate?: FoodCandidate; initialName?: string };
+  | { name: 'dish'; dish: Dish }
+  | { name: 'form'; food: Food };
 
-const isSaved = (food: Food | FoodCandidate): food is Food => 'id' in food;
-
-function useFoodName() {
-  const { language } = useApp();
-  return (food: Food | FoodCandidate) =>
-    (language === 'ar' && 'arabicName' in food && food.arabicName) || food.name || '';
-}
-
-export function MacroLine({ values }: { values: Macros }) {
-  const { t, number } = useApp();
-  return (
-    <span className="macro-line">
-      <span>
-        {t.protein} {number(values.protein, 1)}
-      </span>
-      <span>
-        {t.carbs} {number(values.carbs, 1)}
-      </span>
-      <span>
-        {t.fat} {number(values.fat, 1)}
-      </span>
-    </span>
-  );
-}
-
-function FoodList({
-  title,
-  foods,
-  onPick,
-}: {
-  title: string;
-  foods: (Food | FoodCandidate)[];
-  onPick: (food: Food | FoodCandidate) => void;
-}) {
-  const { t, number } = useApp();
-  const nameOf = useFoodName();
-  return (
-    <section>
-      <h3>{title}</h3>
-      {foods.length === 0 && <p className="muted">{t.noResults}</p>}
-      <ul className="list">
-        {foods.map((food) => (
-          <li key={isSaved(food) ? food.id : food.sourceId}>
-            <button type="button" className="item" onClick={() => onPick(food)}>
-              <span className="item-main">
-                <bdi>{nameOf(food)}</bdi>
-                <span className="muted">
-                  {[
-                    food.brand,
-                    'preparation' in food &&
-                      (food.preparation === 'Raw' || food.preparation === 'Cooked') &&
-                      t[food.preparation],
-                    food.basis && t[food.basis as 'per 100 g'],
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-              </span>
-              <span className="figure">
-                {number(food.calories ?? 0)} <span className="muted">{t.kcal}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** Favourites, then foods from recent log entries, newest first and each only once. */
-async function loadSuggestions(): Promise<{ favorites: Food[]; recent: Food[] }> {
-  const [favorites, log] = await Promise.all([
-    api<Page<Food>>('/data/foods?favorite=true&archived=false&limit=30'),
-    api<Page<Entry>>('/data/foodLog?limit=50'),
-  ]);
-  const known = new Set(favorites.items.map((food) => food.id));
-  const ids = [...new Set(log.items.flatMap((entry) => entry.food))].filter((id) => !known.has(id));
-  const recent = await Promise.all(
-    ids.slice(0, 8).map((id) => api<Food>(`/data/foods/${id}`).catch(() => null)),
-  );
-  return {
-    favorites: favorites.items,
-    recent: recent.filter((food) => food !== null && !food.archived) as Food[],
-  };
-}
-
-function Search({
-  onPick,
-  onNew,
-}: {
-  onPick: (food: Food | FoodCandidate) => void;
-  onNew: (name: string) => void;
-}) {
-  const { t, onSessionEnded } = useApp();
-  const [query, setQuery] = useState('');
-  const [suggestions, setSuggestions] = useState<{ favorites: Food[]; recent: Food[] }>();
-  const [mine, setMine] = useState<{ query: string; foods: Food[] }>();
-  const [usda, setUsda] = useState<{ query: string; foods: FoodCandidate[] }>();
-  const [branded, setBranded] = useState(false);
-  const [error, setError] = useState<FailureCode>();
-  const usdaTask = useTask();
-  const term = query.trim();
-
-  const failed = (failure: unknown) => {
-    const code = failureCode(failure);
-    if (code === 'unauthorized') onSessionEnded();
-    else setError(code);
-  };
-
-  useEffect(() => {
-    loadSuggestions().then(setSuggestions, failed);
-  }, []);
-
-  useEffect(() => {
-    if (term.length < 2) return;
-    let current = true;
-    const timer = setTimeout(() => {
-      api<Page<Food>>(`/data/foods?archived=false&limit=30&q=${encodeURIComponent(term)}`).then(
-        (page) => {
-          if (current) {
-            setError(undefined);
-            setMine({ query: term, foods: page.items });
-          }
-        },
-        (failure) => current && failed(failure),
-      );
-    }, 350);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [term]);
-
-  function searchUsda(event: FormEvent) {
-    event.preventDefault();
-    if (term.length < 2) return;
-    void usdaTask.run(async () => {
-      const foods = await api<FoodCandidate[]>(
-        `/nutrition/search?q=${encodeURIComponent(term)}&branded=${branded}`,
-      );
-      setUsda({ query: term, foods });
-    });
-  }
-
-  const searching = term.length >= 2;
-  return (
-    <div className="stack">
-      <form className="stack" onSubmit={searchUsda} role="search">
-        <Field label={t.searchFood} value={query} onChange={setQuery} autoFocus />
-        {searching && (
-          <>
-            <div className="row">
-              <Choice
-                label={t.searchUsda}
-                value={branded ? 'branded' : 'generic'}
-                onChange={(value) => setBranded(value === 'branded')}
-                options={[
-                  { value: 'generic', label: t.usdaGeneric },
-                  { value: 'branded', label: t.usdaBranded },
-                ]}
-              />
-              <button type="submit" disabled={usdaTask.busy}>
-                {usdaTask.busy ? t.loading : t.searchUsda}
-              </button>
-            </div>
-            <p className="muted small">{t.usdaHint}</p>
-          </>
-        )}
-      </form>
-      <ErrorMessage code={usdaTask.error ?? error} />
-      {searching ? (
-        <>
-          {mine ? (
-            <FoodList title={t.yourFoods} foods={mine.foods} onPick={onPick} />
-          ) : (
-            !error && <p role="status">{t.loading}</p>
-          )}
-          {usda?.query === term && (
-            <FoodList title={t.usdaResults} foods={usda.foods} onPick={onPick} />
-          )}
-        </>
-      ) : suggestions ? (
-        <>
-          {suggestions.favorites.length > 0 && (
-            <FoodList title={t.favorites} foods={suggestions.favorites} onPick={onPick} />
-          )}
-          {suggestions.recent.length > 0 && (
-            <FoodList title={t.recent} foods={suggestions.recent} onPick={onPick} />
-          )}
-          {suggestions.favorites.length + suggestions.recent.length === 0 && (
-            <p className="muted">{t.emptyFoods}</p>
-          )}
-        </>
-      ) : (
-        !error && <p role="status">{t.loading}</p>
-      )}
-      <button type="button" onClick={() => onNew(term)}>
-        {t.newFood}
-      </button>
-    </div>
-  );
-}
-
-/** Saves a USDA food the first time it is used, and reuses that copy afterwards. */
-async function saveCandidate(candidate: FoodCandidate): Promise<Food> {
-  const existing = await api<Page<Food>>(`/data/foods?source=USDA&sourceId=${candidate.sourceId}&limit=1`);
-  if (existing.items[0]) return existing.items[0];
-  return api<Food>('/data/foods', 'POST', { ...candidate, source: 'USDA' });
-}
+const isRecipe = (dish: Dish): dish is Row<'recipes'> => 'cookedWeight' in dish;
 
 function Amount({
   food,
@@ -350,7 +145,103 @@ function Amount({
   );
 }
 
-const hasAllValues = (food: FoodCandidate) => MACROS.every((macro) => food[macro] !== null);
+function DishAmount({
+  dish,
+  date,
+  initialMeal,
+  onLogged,
+}: {
+  dish: Dish;
+  date: string;
+  initialMeal: Meal;
+  onLogged: (entry: Entry) => void;
+}) {
+  const { t, number } = useApp();
+  const { busy, error, run } = useTask();
+  const recipe = isRecipe(dish);
+  const [amount, setAmount] = useState(recipe ? '' : '1');
+  const [unit, setUnit] = useState<Unit>(recipe ? 'g' : 'serving');
+  const [meal, setMeal] = useState(initialMeal);
+  const [showErrors, setShowErrors] = useState(false);
+  const [entryId] = useState(() => crypto.randomUUID());
+  const checked = readNumbers(t, { amount }, { amount: { min: 0.05, max: 10_000 } });
+  const quantity = checked.values.amount ?? 0;
+  const preview = recipe ? recipePortion(dish, quantity, unit) : mealPortion(dish, quantity);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setShowErrors(true);
+    if (!checked.valid) return;
+    void run(async () => {
+      const source = recipe ? { recipe: [dish.id] } : { savedMeal: [dish.id] };
+      onLogged(
+        await api<Entry>('/nutrition/log', 'POST', { entryId, date, meal, ...source, amount: quantity, unit }),
+      );
+    });
+  }
+  return (
+    <form className="stack" onSubmit={submit} noValidate>
+      <h3>
+        <bdi>{dish.name}</bdi>
+      </h3>
+      <div className="grid-2">
+        <Field
+          label={t.amount}
+          suffix={recipe ? undefined : t.wholeMeal}
+          numeric
+          autoFocus={recipe}
+          value={amount}
+          onChange={setAmount}
+          error={showErrors ? checked.errors.amount : undefined}
+        />
+        {recipe ? (
+          <Choice
+            label={t.unit}
+            value={unit}
+            onChange={setUnit}
+            options={[
+              { value: 'g', label: `${t.g} (${t.cooked})` },
+              ...(dish.servings ? [{ value: 'serving' as const, label: t.serving }] : []),
+            ]}
+          />
+        ) : (
+          <Choice
+            label={t.meal}
+            value={meal}
+            onChange={setMeal}
+            options={MEALS.map((value) => ({ value, label: t[value] }))}
+          />
+        )}
+      </div>
+      {recipe ? (
+        <Choice
+          label={t.meal}
+          value={meal}
+          onChange={setMeal}
+          options={MEALS.map((value) => ({ value, label: t[value] }))}
+        />
+      ) : (
+        <p className="muted small">{t.mealServingHint}</p>
+      )}
+      {preview && (
+        <dl className="preview" aria-live="polite">
+          {MACROS.map((macro) => (
+            <div key={macro}>
+              <dt>{t[macro]}</dt>
+              <dd>
+                {number(preview[macro], 1)} <span className="muted">{macro === 'calories' ? t.kcal : t.g}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <ErrorMessage code={error} />
+      <button type="submit" className="primary" disabled={busy}>
+        {busy ? t.saving : `${t.addTo} ${t[meal]}`}
+      </button>
+    </form>
+  );
+}
 
 export function AddFood({
   date,
@@ -363,36 +254,59 @@ export function AddFood({
   onClose: () => void;
   onLogged: (entry: Entry) => void;
 }) {
-  const { t } = useApp();
-  const [step, setStep] = useState<Step>({ name: 'search' });
+  const { t, number } = useApp();
+  const [step, setStep] = useState<Step>({ name: 'pick' });
+  const [dishes, setDishes] = useState<DishLists>();
+  // Foods can still be added without these, so a failure here is not worth an error.
+  useEffect(() => void loadDishes().then(setDishes, () => {}), []);
 
-  const title = step.name === 'form' ? (step.food ? t.editFood : t.newFood) : t.addFood;
+  const dishList = (term: string) => {
+    const found = [...(dishes?.savedMeals ?? []), ...(dishes?.recipes ?? [])].filter((dish) =>
+      dish.name?.toLowerCase().includes(term),
+    );
+    if (found.length === 0) return null;
+    // The meal being filled in comes first, then everything else.
+    const usual = (dish: Dish) => (!isRecipe(dish) && dish.meal === meal ? 0 : 1);
+    return (
+      <section>
+        <h3>{t.dishesTab}</h3>
+        <ul className="list">
+          {found
+            .sort((a, b) => usual(a) - usual(b))
+            .slice(0, term ? 20 : 6)
+            .map((dish) => (
+              <li key={dish.id}>
+                <button type="button" className="item" onClick={() => setStep({ name: 'dish', dish })}>
+                  <bdi>{dish.name}</bdi>
+                  <span className="figure">
+                    {number((isRecipe(dish) ? recipePortion(dish, 100, 'g')?.calories : dish.calories) ?? 0)}{' '}
+                    <span className="muted">
+                      {t.kcal}
+                      {isRecipe(dish) && ` ${t['per 100 g']}`}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+        </ul>
+      </section>
+    );
+  };
   return (
-    <Dialog title={title} onClose={onClose}>
-      {step.name !== 'search' && (
-        <button type="button" className="back" onClick={() => setStep({ name: 'search' })}>
+    <Dialog title={step.name === 'form' ? t.editFood : t.addFood} onClose={onClose}>
+      {step.name !== 'pick' && (
+        <button type="button" className="back" onClick={() => setStep({ name: 'pick' })}>
           {t.back}
         </button>
       )}
-      {step.name === 'search' && (
-        <Search
-          onPick={(food) =>
-            setStep(
-              isSaved(food) || hasAllValues(food)
-                ? { name: 'amount', food }
-                : { name: 'form', candidate: food },
-            )
-          }
-          onNew={(initialName) => setStep({ name: 'form', initialName })}
-        />
+      {step.name === 'pick' && (
+        <FoodPicker onPick={(food) => setStep({ name: 'amount', food })}>{dishList}</FoodPicker>
       )}
       {step.name === 'form' && (
-        <FoodForm
-          food={step.food}
-          candidate={step.candidate}
-          initialName={step.initialName}
-          onSaved={(food) => setStep({ name: 'amount', food })}
-        />
+        <FoodForm food={step.food} onSaved={(food) => setStep({ name: 'amount', food })} />
+      )}
+      {step.name === 'dish' && (
+        <DishAmount dish={step.dish} date={date} initialMeal={meal} onLogged={onLogged} />
       )}
       {step.name === 'amount' && (
         <Amount

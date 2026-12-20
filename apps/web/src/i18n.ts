@@ -1,10 +1,12 @@
 import type { FailureCode } from './api.ts';
+import { mealsAr, mealsEn } from './nutrition/messages.ts';
 import { progressAr, progressEn } from './progress/messages.ts';
 import { workoutAr, workoutEn } from './workouts/messages.ts';
 
 const en = {
   ...workoutEn,
   ...progressEn,
+  ...mealsEn,
   title: 'Fitness System',
   signInIntro: 'Sign in to see your data.',
   passphrase: 'Passphrase',
@@ -120,6 +122,7 @@ export type Language = 'en' | 'ar';
 const ar: Messages = {
   ...workoutAr,
   ...progressAr,
+  ...mealsAr,
   title: 'نظام اللياقة',
   signInIntro: 'سجّل الدخول لعرض بياناتك.',
   passphrase: 'عبارة المرور',
@@ -239,6 +242,8 @@ const errors: Partial<Record<FailureCode, keyof Messages>> = {
   notion_unavailable: 'errorNotion',
   usda_unavailable: 'errorUsda',
   usda_not_configured: 'errorUsdaSetup',
+  invalid_barcode: 'errorBarcode',
+  barcode_unavailable: 'errorBarcodeService',
   whoop_unavailable: 'errorWhoop',
   whoop_not_connected: 'errorWhoopConnect',
   whoop_not_configured: 'whoopLater',

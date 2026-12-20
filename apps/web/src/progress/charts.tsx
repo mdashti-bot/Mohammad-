@@ -286,67 +286,109 @@ export function TimeChart({
   );
 }
 
-/** Columns from zero, one for each week. */
-export function WeekBars({
+export interface Bar {
+  key: string;
+  /** The short name under the bar, and the full one in the tooltip and table. */
+  axis: string;
+  title: string;
+  value: number;
+  target?: number | null;
+  note?: string;
+}
+
+/** Columns from zero, each with an optional mark at its target. */
+export function Bars({
   label,
-  weeks,
+  items,
   unit,
-  weekDate,
+  valueLabel,
+  targetLabel,
+  noteLabel,
 }: {
   label: string;
-  weeks: { week: string; volume: number; workouts: number }[];
+  items: Bar[];
   unit: string;
-  weekDate: (week: string) => string;
+  valueLabel?: string;
+  targetLabel?: string;
+  noteLabel?: string;
 }) {
-  const { t, number, shortDate } = useApp();
-  const count = weeks.length;
+  const { number } = useApp();
+  const count = items.length;
   const centre = (index: number) => (index + 0.5) / count;
+  const targets = items.some((item) => item.target);
   return (
     <>
+      {targets && (
+        <p className="legend small">
+          <span className="key-bar" aria-hidden="true" /> {valueLabel}
+          <span className="key-target" aria-hidden="true" /> {targetLabel}
+        </p>
+      )}
       <Frame
         label={label}
-        ticks={niceTicks(0, Math.max(1, ...weeks.map((week) => week.volume)))}
-        marks={weeks.map((_, index) => centre(index))}
+        ticks={niceTicks(0, Math.max(1, ...items.map((item) => Math.max(item.value, item.target ?? 0))))}
+        marks={items.map((_, index) => centre(index))}
         xLabels={(most) =>
-          weeks.flatMap((week, index) =>
-            index % Math.ceil(count / Math.min(5, most)) === 0
-              ? [{ at: centre(index), text: shortDate(week.week, count > 45) }]
-              : [],
+          items.flatMap((item, index) =>
+            index % Math.ceil(count / Math.min(5, most)) === 0 ? [{ at: centre(index), text: item.axis }] : [],
           )
         }
-        tooltip={(index) => (
-          <>
-            <strong>
-              {number(weeks[index]!.volume)} {unit}
-            </strong>
-            <span className="muted">
-              {weekDate(weeks[index]!.week)} · {t.workoutsDone}: {number(weeks[index]!.workouts)}
-            </span>
-          </>
-        )}
+        tooltip={(index) => {
+          const item = items[index]!;
+          return (
+            <>
+              <strong>
+                {number(item.value)} {unit}
+              </strong>
+              {item.target ? (
+                <span>
+                  {targetLabel}: {number(item.target)} {unit}
+                </span>
+              ) : null}
+              <span className="muted">
+                {item.title}
+                {item.note && ` · ${noteLabel}: ${item.note}`}
+              </span>
+            </>
+          );
+        }}
       >
         {({ x, y, width, active }) => {
           const barWidth = Math.min(28, Math.max(2, width / count - 3));
-          return weeks.map((week, index) => {
-            const top = y(week.volume);
-            const height = y(0) - top;
+          return items.map((item, index) => {
+            const height = y(0) - y(item.value);
             const radius = Math.min(4, height, barWidth / 2);
             const left = x(centre(index)) - barWidth / 2;
             return (
-              <path
-                key={week.week}
-                className={active === index ? 'bar active' : 'bar'}
-                d={`M${left},${y(0)}v${-(height - radius)}q0,${-radius} ${radius},${-radius}h${barWidth - 2 * radius}q${radius},0 ${radius},${radius}v${height - radius}z`}
-              />
+              <g key={item.key}>
+                <path
+                  className={active === index ? 'bar active' : 'bar'}
+                  d={`M${left},${y(0)}v${-(height - radius)}q0,${-radius} ${radius},${-radius}h${barWidth - 2 * radius}q${radius},0 ${radius},${radius}v${height - radius}z`}
+                />
+                {item.target ? (
+                  <line
+                    className="target"
+                    x1={left - 1}
+                    x2={left + barWidth + 1}
+                    y1={y(item.target)}
+                    y2={y(item.target)}
+                  />
+                ) : null}
+              </g>
             );
           });
         }}
       </Frame>
       <DataTable
-        head={[label, unit, t.workoutsDone]}
-        rows={[...weeks]
+        head={[label, unit, ...(targets ? [targetLabel ?? ''] : []), ...(noteLabel ? [noteLabel] : [])]}
+        rows={[...items]
           .reverse()
-          .map((week) => [weekDate(week.week), number(week.volume), number(week.workouts)])}
+          .map((item) => [
+            item.title,
+            number(item.value),
+            ...(targets ? [item.target ? number(item.target) : '–'] : []),
+            ...(noteLabel ? [item.note ?? ''] : []),
+          ])}
       />
     </>
   );

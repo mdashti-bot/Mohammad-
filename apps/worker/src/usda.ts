@@ -40,6 +40,7 @@ function toCandidate(food: UsdaFood): FoodCandidate | null {
   const liquid = unit === 'ml' || unit === 'mlt';
   const measured = liquid || unit === 'g' || unit === 'grm';
   return {
+    source: 'USDA',
     name: food.description.trim().slice(0, 200),
     brand: food.brandName?.trim() || food.brandOwner?.trim() || null,
     basis: liquid ? 'per 100 ml' : 'per 100 g',

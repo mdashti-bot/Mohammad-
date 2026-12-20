@@ -8,11 +8,13 @@ import {
   type WhoopStatus,
   type WhoopSyncResult,
 } from '@fitness/shared';
+import { lookUpBarcode } from './barcode.ts';
 import { issueSession, passphraseMatches, requireSession, sameText } from './auth.ts';
 import { authSecrets, MIN_AUTOMATION_KEY, notionConfig, type Settings } from './config.ts';
 import { isDate, isId, parseValues } from './convert.ts';
 import type { CreateResult } from './coordinator.ts';
 import { ApiError } from './errors.ts';
+import { readReport, saveDish } from './meals.ts';
 import { Notion, type ListOptions } from './notion.ts';
 import { logFood, readDay, setGoal, setWater } from './nutrition.ts';
 import {
@@ -209,6 +211,18 @@ async function nutrition(
     allow(request, 'POST');
     const { record, created } = await logFood(notion, coordinator, await readJson(request));
     return { data: record, status: created ? 201 : 200 };
+  }
+  if (action === 'dish') {
+    allow(request, 'POST');
+    return { data: await saveDish(notion, await readJson(request)) };
+  }
+  if (action === 'barcode') {
+    allow(request, 'GET');
+    return { data: await lookUpBarcode(settings, notion, params.get('code') ?? '', fetcher) };
+  }
+  if (action === 'report') {
+    allow(request, 'GET');
+    return { data: await readReport(notion, params.get('from'), params.get('to')) };
   }
   if (action === 'water') {
     allow(request, 'POST');

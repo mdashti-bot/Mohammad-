@@ -70,13 +70,3 @@ export interface DaySummary {
   goal: Row<'goals'> | null;
   waterMl: number;
 }
-
-/** A food found at USDA. Missing values are null, and must be filled in before saving. */
-export interface FoodCandidate extends MaybeMacros {
-  name: string;
-  brand: string | null;
-  basis: 'per 100 g' | 'per 100 ml';
-  servingSize: number | null;
-  sourceId: string;
-  barcode: string | null;
-}

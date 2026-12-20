@@ -78,8 +78,19 @@ Left for a later phase: exercise photos.
 - [x] Tested against a stand-in for WHOOP, in English and Arabic
 - [ ] WHOOP connected (the owner does not have one yet; see SETUP.md)
 - [ ] Synced twice a day by Make.com (only useful once WHOOP is connected)
+- [x] Owner's approval to continue without WHOOP
+
+## Phase 8: Meals, recipes and barcodes
+
+- [x] Saved meals, also made from what was logged
+- [x] Recipe calculator by cooked weight or servings
+- [x] Barcode scanner, with the number typed by hand as a fallback
+- [x] Product lookup in the owner's foods, USDA and Open Food Facts
+- [x] Weekly and monthly nutrition reports
+- [x] Tested in English and Arabic, on desktop and phone sizes, with a drawn barcode
+- [ ] Scanner tried with a real camera
 - [ ] Owner's approval
 
-## Phase 8 onwards
+## Phase 9 onwards
 
 Not defined here. The original brief was cut off partway through Phase 1, so the remaining phases need to be supplied or agreed by the owner.

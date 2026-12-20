@@ -5,6 +5,8 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 function contentSecurityPolicy(apiBaseUrl: string): Plugin {
   const policy = [
     "default-src 'self'",
+    // The barcode reader is WebAssembly. This allows that without allowing eval.
+    "script-src 'self' 'wasm-unsafe-eval'",
     "img-src 'self' data: blob:",
     `connect-src 'self' ${apiBaseUrl ? new URL(apiBaseUrl).origin : ''}`.trim(),
     "object-src 'none'",

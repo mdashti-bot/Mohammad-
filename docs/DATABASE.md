@@ -62,6 +62,9 @@ The Worker's copy of these databases is `packages/shared/src/schema.ts`. Change 
 12. **A night belongs to the day it ends on.** WHOOP's strain for the cycle that begins with that night goes to the same day.
 13. **Hand-entered sleep stays in Daily Activity.** WHOOP's sleep goes to Sleep Records and is shown instead when both exist. A sync never changes the owner's check-in.
 
+14. **Saved meals and recipes store their totals.** They are worked out when saved, so after correcting a food, open the meal and save it again. What was already logged never changes.
+15. **Barcodes are saved with 13 digits** (or 8 for short ones). Lookups also match codes saved without their leading zero.
+
 ## Workout summaries
 
 Finishing a workout writes its totals per exercise to `Summary` in Workout Sessions, as JSON. Charts read these instead of every set, which keeps a year of training to a few requests. A finished workout without a summary gets one the next time the progress page opens. After editing sets by hand in Notion, clear that workout's `Summary` to have it worked out again.

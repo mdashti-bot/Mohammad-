@@ -1,3 +1,4 @@
+export * from './meals.ts';
 export * from './nutrition.ts';
 export * from './progress.ts';
 export * from './recovery.ts';
@@ -18,6 +19,8 @@ export type ApiErrorCode =
   | 'notion_unavailable'
   | 'usda_not_configured'
   | 'usda_unavailable'
+  | 'invalid_barcode'
+  | 'barcode_unavailable'
   | 'whoop_not_configured'
   | 'whoop_not_connected'
   | 'whoop_unavailable'

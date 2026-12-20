@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { resumeSession, signIn, signOut, type FailureCode } from './api.ts';
 import { directionOf, errorText, messages, parseLanguage } from './i18n.ts';
-import { NutritionDay } from './nutrition/NutritionDay.tsx';
+import { Nutrition } from './nutrition/Nutrition.tsx';
 import { Progress } from './progress/Progress.tsx';
 import { Settings } from './Settings.tsx';
 import { AppContext, ErrorMessage, failureCode, useApp } from './ui.tsx';
@@ -150,7 +150,7 @@ export function App() {
                 </button>
               ))}
             </nav>
-            {screen === 'nutrition' && <NutritionDay onSetTargets={() => setScreen('settings')} />}
+            {screen === 'nutrition' && <Nutrition onSetTargets={() => setScreen('settings')} />}
             {screen === 'workouts' && <Workouts />}
             {screen === 'progress' && <Progress whoop={whoopOutcome} />}
             {screen === 'settings' && <Settings />}

@@ -118,6 +118,7 @@ export function Field({
   error,
   optional,
   numeric,
+  digits,
   autoFocus,
   multiline,
 }: {
@@ -128,6 +129,8 @@ export function Field({
   error?: string;
   optional?: boolean;
   numeric?: boolean;
+  /** A code made of digits, rather than an amount. */
+  digits?: boolean;
   autoFocus?: boolean;
   multiline?: boolean;
 }) {
@@ -158,8 +161,8 @@ export function Field({
         <input
           {...shared}
           type="text"
-          inputMode={numeric ? 'decimal' : undefined}
-          dir={numeric ? 'ltr' : 'auto'}
+          inputMode={numeric ? 'decimal' : digits ? 'numeric' : undefined}
+          dir={numeric || digits ? 'ltr' : 'auto'}
           autoComplete="off"
           autoFocus={autoFocus}
           maxLength={numeric ? 12 : 200}

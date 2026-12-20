@@ -158,6 +158,30 @@ export class FakeNotion {
   }
 }
 
+/** Answers Open Food Facts lookups with two products shaped like the real ones. */
+export function fakeOpenFoodFacts(request: Request): Response {
+  const code = new URL(request.url).pathname.split('/').at(-1) ?? '';
+  const products: Record<string, object> = {
+    '3017620422003': {
+      product_name: 'Nutella',
+      product_name_en: 'Nutella',
+      product_name_ar: 'نوتيلا',
+      brands: 'Ferrero, Nutella',
+      serving_quantity_unit: 'g',
+      nutriments: { 'energy-kcal_100g': 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9 },
+    },
+    '5449000000996': {
+      product_name: 'Coca-Cola Original',
+      brands: 'Coca-Cola',
+      serving_quantity: 330,
+      serving_quantity_unit: 'ml',
+      nutriments: { 'energy-kcal_100g': 44, proteins_100g: 0, carbohydrates_100g: 10.9, fat_100g: 0 },
+    },
+  };
+  const product = products[code];
+  return product ? reply(200, { status: 1, product }) : reply(404, { status: 0 });
+}
+
 /** Answers USDA searches with a few records shaped like the real ones. */
 export function fakeUsda(request: Request): Response {
   if (request.headers.get('X-Api-Key') !== 'fake-usda-key') return fail(403, 'API_KEY_INVALID');
@@ -197,6 +221,8 @@ if (import.meta.main) {
     });
     const response = req.url?.startsWith('/fdc/')
       ? fakeUsda(request)
+      : req.url?.startsWith('/api/v2/product/')
+      ? fakeOpenFoodFacts(request)
       : /^\/(oauth|developer)\//.test(req.url ?? '')
         ? await whoop.fetch(request)
         : await fake.fetch(request);

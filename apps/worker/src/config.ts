@@ -11,6 +11,8 @@ export interface Settings {
   USDA_API_KEY?: string;
   /** Only for local tests against a stand-in. Leave unset in production. */
   USDA_API_BASE?: string;
+  /** Only for local tests against a stand-in. Leave unset in production. */
+  OFF_API_BASE?: string;
   WHOOP_CLIENT_ID?: string;
   WHOOP_CLIENT_SECRET?: string;
   /** Only for local tests against a stand-in. Leave unset in production. */

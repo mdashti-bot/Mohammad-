@@ -5,7 +5,7 @@ import { notionConfig, type Settings } from '../src/config.ts';
 import { CoordinatorLogic } from '../src/coordinator.ts';
 import { Notion } from '../src/notion.ts';
 import { WhoopLogic } from '../src/whoop.ts';
-import { dataSources, FakeNotion, fakeUsda, TOKEN } from './fake-notion.ts';
+import { dataSources, FakeNotion, fakeOpenFoodFacts, fakeUsda, TOKEN } from './fake-notion.ts';
 import { FakeWhoop } from './fake-whoop.ts';
 
 /** A signed-in Worker with an empty stand-in Notion, fresh for every test. */
@@ -22,6 +22,8 @@ let token: string;
 const fetcher = (async (input: string, init: RequestInit) =>
   input.startsWith('https://api.nal.usda.gov')
     ? fakeUsda(new Request(input, init))
+    : input.startsWith('https://world.openfoodfacts.org')
+    ? fakeOpenFoodFacts(new Request(input, init))
     : input.startsWith('https://api.prod.whoop.com')
       ? world.whoop.fetch(new Request(input, init))
       : world.notion.fetch(input, init)) as typeof fetch;

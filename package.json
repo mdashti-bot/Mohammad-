@@ -15,6 +15,7 @@
     "worker:deploy": "npm run deploy -w @fitness/worker",
     "worker:secret": "npm run secret -w @fitness/worker --",
     "build": "npm run build -w @fitness/web",
+    "preview": "npm run preview -w @fitness/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present"
   },

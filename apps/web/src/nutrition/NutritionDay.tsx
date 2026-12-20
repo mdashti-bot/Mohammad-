@@ -5,6 +5,7 @@ import {
   sumMacros,
   todayInKuwait,
   type DaySummary,
+  type Ingredient,
   type Meal,
   type Row,
   type Unit,
@@ -13,7 +14,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, type FailureCode } from '../api.ts';
 import { formatDate } from '../i18n.ts';
 import { ErrorMessage, failureCode, Meter, useApp, useTask } from '../ui.tsx';
-import { AddFood, EditEntry, MacroLine } from './AddFood.tsx';
+import { AddFood, EditEntry } from './AddFood.tsx';
+import { DishForm } from './DishForm.tsx';
+import { MacroLine } from './FoodPicker.tsx';
 
 type Entry = Row<'foodLog'>;
 
@@ -149,11 +152,13 @@ function MealSection({
   entries,
   onAdd,
   onEdit,
+  onSaveMeal,
 }: {
   meal: Meal;
   entries: Entry[];
   onAdd: () => void;
   onEdit: (entry: Entry) => void;
+  onSaveMeal: () => void;
 }) {
   const { t, number } = useApp();
   return (
@@ -191,9 +196,22 @@ function MealSection({
           ))}
         </ul>
       )}
+      {ingredientsOf(entries).length > 1 && (
+        <div className="row start">
+          <button type="button" onClick={onSaveMeal}>
+            {t.saveAsMeal}
+          </button>
+        </div>
+      )}
     </section>
   );
 }
+
+/** Entries that are single foods. Saved meals and recipes cannot be part of another meal. */
+const ingredientsOf = (entries: Entry[]): Ingredient[] =>
+  entries.flatMap(({ food, amount, unit }) =>
+    food[0] && amount ? [{ food: food[0], amount, unit: (unit as Unit | null) ?? 'g' }] : [],
+  );
 
 const mealOf = (entry: Entry): Meal => (entry.meal as Meal | null) ?? 'Snack';
 
@@ -204,6 +222,7 @@ export function NutritionDay({ onSetTargets }: { onSetTargets: () => void }) {
   const [error, setError] = useState<FailureCode>();
   const [adding, setAdding] = useState<Meal>();
   const [editing, setEditing] = useState<Entry>();
+  const [savingMeal, setSavingMeal] = useState<Meal>();
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -255,6 +274,7 @@ export function NutritionDay({ onSetTargets }: { onSetTargets: () => void }) {
                 entries={day.entries.filter((entry) => mealOf(entry) === meal)}
                 onAdd={() => setAdding(meal)}
                 onEdit={setEditing}
+                onSaveMeal={() => setSavingMeal(meal)}
               />
             ))}
           </div>
@@ -269,6 +289,14 @@ export function NutritionDay({ onSetTargets }: { onSetTargets: () => void }) {
             withEntries((entries) => [...entries.filter((e) => e.id !== entry.id), entry]);
             setAdding(undefined);
           }}
+        />
+      )}
+      {day && savingMeal && (
+        <DishForm
+          dish={{ kind: 'savedMeals' }}
+          initial={ingredientsOf(day.entries.filter((entry) => mealOf(entry) === savingMeal))}
+          onClose={() => setSavingMeal(undefined)}
+          onSaved={() => setSavingMeal(undefined)}
         />
       )}
       {editing && (

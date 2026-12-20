@@ -2,8 +2,11 @@ import {
   addDays,
   amountInBasis,
   macrosFor,
+  mealPortion,
+  recipePortion,
   resourceOf,
   type DaySummary,
+  type Macros,
   type Resource,
   type Row,
   type Unit,
@@ -27,7 +30,10 @@ const pick = (fields: Resource['fields'], ...keys: string[]): Resource['fields']
 const logInput: Resource = {
   title: 'Log food',
   fields: {
-    ...pick(log, 'entryId', 'date', 'meal', 'food', 'unit'),
+    ...pick(log, 'entryId', 'date', 'meal', 'unit'),
+    food: log.food!,
+    savedMeal: log.savedMeal!,
+    recipe: log.recipe!,
     amount: { ...log.amount!, required: true, min: 0.01, max: 10_000 },
   },
 };
@@ -65,22 +71,35 @@ export async function logFood(
   body: unknown,
 ): Promise<CreateResult> {
   const input = parseValues(logInput, body, false);
-  const [foodId] = input.food as string[];
-  const food = (await notion.get('foods', foodId!)) as Row<'foods'>;
-  const amount = amountInBasis(food, input.amount as number, input.unit as Unit);
-  if (amount === null) {
-    throw new ApiError(422, 'invalid_input', 'Some values are not valid.', {
-      fields: { unit: 'This food is not measured that way.' },
-    });
-  }
+  const { name, values } = await portion(notion, input);
+  if (!values) throw invalid({ unit: 'This is not measured that way.' });
   const day = await ensureDay(coordinator, input.date as string);
-  return coordinator.createOnce('foodLog', {
-    ...input,
-    food: [food.id],
-    name: food.name,
-    day: [day.id],
-    ...macrosFor(food, amount),
-  } as Values);
+  return coordinator.createOnce('foodLog', { ...input, ...values, name, day: [day.id] } as Values);
+}
+
+const invalid = (fields: Record<string, string>) =>
+  new ApiError(422, 'invalid_input', 'Some values are not valid.', { fields });
+
+/** Works out what was eaten, from a single food, a saved meal or a recipe. */
+async function portion(notion: Notion, input: Values): Promise<{ name: string; values: Macros | null }> {
+  const amount = input.amount as number;
+  const unit = input.unit as Unit;
+  const chosen = (['food', 'savedMeal', 'recipe'] as const).flatMap((kind) =>
+    ((input[kind] as string[] | undefined) ?? []).map((id) => ({ kind, id })),
+  );
+  const [item] = chosen;
+  if (!item || chosen.length > 1) throw invalid({ food: 'Choose one food, meal or recipe.' });
+  if (item.kind === 'food') {
+    const food = (await notion.get('foods', item.id)) as Row<'foods'>;
+    const measured = amountInBasis(food, amount, unit);
+    return { name: food.name ?? '', values: measured === null ? null : macrosFor(food, measured) };
+  }
+  if (item.kind === 'savedMeal') {
+    const meal = (await notion.get('savedMeals', item.id)) as Row<'savedMeals'>;
+    return { name: meal.name ?? '', values: unit === 'serving' ? mealPortion(meal, amount) : null };
+  }
+  const recipe = (await notion.get('recipes', item.id)) as Row<'recipes'>;
+  return { name: recipe.name ?? '', values: recipePortion(recipe, amount, unit) };
 }
 
 export async function setWater(

@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.ts';
 import { Choice, ErrorMessage, useApp, useTask } from '../ui.tsx';
 import { optionText, useNames, useSetText } from '../workouts/shared.tsx';
-import { RankedBars, TimeChart, WeekBars } from './charts.tsx';
+import { Bars, RankedBars, TimeChart } from './charts.tsx';
 
 /** Short periods still show enough weeks to see a pattern. */
 const MIN_WEEKS = 8;
@@ -145,7 +145,18 @@ export function Training({ period }: { period: Period }) {
           <section className="card">
             <h2>{t.weeklyVolumeTitle}</h2>
             <p className="muted small">{t.volumeNote}</p>
-            <WeekBars label={t.weeklyVolumeTitle} weeks={weeks} unit={t.kg} weekDate={weekDate} />
+            <Bars
+              label={t.weeklyVolumeTitle}
+              unit={t.kg}
+              noteLabel={t.workoutsDone}
+              items={weeks.map((week) => ({
+                key: week.week,
+                axis: shortDate(week.week, weeks.length > 45),
+                title: weekDate(week.week),
+                value: week.volume,
+                note: number(week.workouts),
+              }))}
+            />
           </section>
           <section className="card">
             <h2>{t.musclesTitle}</h2>

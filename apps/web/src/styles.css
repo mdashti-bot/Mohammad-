@@ -412,6 +412,47 @@ section > h3 {
   font-variant-numeric: tabular-nums;
 }
 
+/* Meals and barcodes */
+
+.ingredient {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+}
+
+.ingredient > button:last-child {
+  padding-inline: 0;
+}
+
+.preview-wide {
+  grid-column: 1 / -1;
+}
+
+.tile-text {
+  font-size: 1.125rem !important;
+}
+
+.camera {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #000;
+  aspect-ratio: 4 / 3;
+}
+
+.camera video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camera-frame {
+  position: absolute;
+  inset: 30% 10%;
+  border: 2px solid var(--good);
+  border-radius: 12px;
+}
+
 /* Workouts */
 
 .row.start {
@@ -623,6 +664,25 @@ progress {
 
 .bar.active {
   fill: var(--accent);
+}
+
+.target {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.key-bar {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--carbs);
+}
+
+.key-target {
+  width: 16px;
+  height: 2px;
+  margin-inline-start: 8px;
+  background: var(--text);
 }
 
 .tooltip {
