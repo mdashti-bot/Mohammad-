@@ -105,8 +105,8 @@ Left for a later phase: exercise photos.
 
 - [x] Weekly and monthly reports in Arabic, each sent once
 - [x] Full backups in parts, which fail rather than leave rows out
-- [ ] Make.com scenarios for reports and backups, with a retry and failure alerts
-- [ ] Tried with the real Notion, Telegram and Google Drive
+- [x] Make.com scenarios for reports and backups, with a retry and failure alerts
+- [x] Tried with the real Notion, Telegram and Google Drive
 - [ ] Owner's approval
 
 ## Phase 11 onwards

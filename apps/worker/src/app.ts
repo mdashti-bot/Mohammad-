@@ -351,8 +351,22 @@ async function whoopCallback({ coordinator, settings }: Context, params: URLSear
 
 async function requireAutomationKey(request: Request, settings: Settings): Promise<void> {
   const expected = settings.MAKE_SHARED_SECRET ?? '';
-  const given = request.headers.get('X-Automation-Key') ?? '';
+  // Make's API key connection uses Authorization unless another header is chosen.
+  const given =
+    request.headers.get('X-Automation-Key') ??
+    (request.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
   if (expected.length < MIN_AUTOMATION_KEY || !(await sameText(given, expected, 'automation'))) {
+    // Enough to tell a missing header from a wrong key, without logging either key.
+    console.warn(
+      JSON.stringify({
+        event: 'automation_refused',
+        configured: expected.length >= MIN_AUTOMATION_KEY,
+        givenLength: given.length,
+        expectedLength: expected.length,
+        usedAuthorization: request.headers.has('Authorization'),
+        usedQuery: new URL(request.url).search.length > 1,
+      }),
+    );
     throw new ApiError(401, 'unauthorized', 'The automation key is not right.');
   }
 }

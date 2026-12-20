@@ -94,9 +94,19 @@ The code has only run against a stand-in, so check the first days against the WH
 
 Make.com runs these on a schedule, in Kuwait time.
 
-1. Store a random `MAKE_SHARED_SECRET` of at least 32 characters in the Worker, and the same value in an HTTP API key connection in Make: header `X-Automation-Key`, allowed origin the Worker's address.
+1. Store a random `MAKE_SHARED_SECRET` of at least 32 characters in the Worker, and the same value in an HTTP API key connection in Make: header `X-Automation-Key` or `Authorization`, allowed origin the Worker's address.
 2. **Reports:** `POST /automation/report` with `{"kind":"weekly"}` or `{"kind":"monthly"}` returns `key`, `send` and `text`. If `send` is true, deliver the text, then `POST /automation/report-sent` with that `key`. Until then the report can be fetched again, so a failed delivery is not lost, and afterwards it is never sent twice.
 3. **Backups:** `POST /automation/backup` lists the parts. Fetch each with `POST /automation/backup-part` and `{"part":"NAME"}`, and save the answer as a file. Together they hold every record in every database. Progress photos, and columns added by hand in Notion, are not included.
+
+The schedules are in the "Fitness System" folder in Make:
+
+| Scenario | Runs | Does |
+|---|---|---|
+| Weekly report | Wednesday 23:00 | Last full Monday to Sunday week, to Telegram |
+| Monthly report | The 1st, 08:30 | Last month, to Telegram |
+| Weekly backup | Friday 04:00 | A dated folder in Google Drive, under "Fitness backups" |
+
+Each request is tried twice, and a Telegram alert says if the second try fails. Deliveries to Telegram and Drive are retried up to three times, 15 minutes apart. Change a time by clicking the clock in the scenario.
 
 There is no automatic restore. The files are JSON, with the same field names as `packages/shared/src/schema.ts`.
 

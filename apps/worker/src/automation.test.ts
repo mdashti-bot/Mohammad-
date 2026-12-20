@@ -38,6 +38,16 @@ describe('automation key', () => {
   });
 });
 
+describe('automation key in Authorization', () => {
+  it('works for automation only', async () => {
+    for (const path of ['/automation/backup', '/dashboard']) {
+      const status = (await raw('POST', path, encode({}), KEY)).status;
+      expect(status).toBe(path === '/dashboard' ? 401 : 200);
+    }
+    expect((await raw('POST', '/automation/backup', encode({}), 'wrong')).status).toBe(401);
+  });
+});
+
 describe('reports', () => {
   const last = addDays(weekStart(todayInKuwait()), -7);
 
